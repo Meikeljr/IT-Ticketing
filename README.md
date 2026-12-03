@@ -1,0 +1,128 @@
+# Internal IT Ticketing System
+
+Aplikasi web internal untuk pelaporan kendala IT dan pengelolaan tiket oleh tim IT.
+Dokumen kebutuhan ada di `prd.md`, checklist pengembangan di `todo.md`.
+
+## Stack
+
+| Komponen | Versi / Pilihan |
+| --- | --- |
+| PHP | 8.5 |
+| Laravel | 13.45 |
+| Database | SQLite (pengembangan), MySQL (deployment) |
+| Frontend | React 19 + Inertia v3 + TypeScript + Tailwind CSS v4 |
+| Autentikasi | Laravel Fortify (login/logout, reset password) |
+| Testing | Pest |
+
+> Catatan: PRD merekomendasikan Blade, tetapi proyek awal sudah berupa
+> Laravel React Starter Kit yang berfungsi penuh. Keputusan mempertahankan
+> React/Inertia didokumentasikan di `docs/development-notes.md`.
+
+## Instalasi
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+npm install
+npm run build
+```
+
+Jalankan server pengembangan:
+
+```bash
+composer run dev
+```
+
+atau secara terpisah:
+
+```bash
+php artisan serve
+npm run dev
+```
+
+## Akun Awal
+
+Seeder membuat **satu akun Admin bersama** dan **tiga data personel IT**
+(personel bukan akun login).
+
+| Peran | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@ticketing.test` | `password` |
+
+Ubah kredensial melalui variabel `.env` berikut sebelum menjalankan seeder:
+
+```dotenv
+TICKETING_ADMIN_NAME="IT Administrator"
+TICKETING_ADMIN_EMAIL=admin@ticketing.test
+TICKETING_ADMIN_PASSWORD=
+```
+
+Jika `TICKETING_ADMIN_PASSWORD` kosong, nilai default `password` digunakan.
+Ganti password setelah login pertama.
+
+## Database MySQL
+
+Pengembangan saat ini memakai SQLite agar bisa langsung dijalankan. Untuk
+MySQL, ubah `.env`:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=ticketing_it
+DB_USERNAME=ticketing
+DB_PASSWORD=secret
+```
+
+Lalu jalankan `php artisan migrate --seed`.
+
+## Notifikasi Telegram
+
+Isi variabel berikut agar notifikasi tiket baru dikirim ke grup IT:
+
+```dotenv
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_CHAT_ID=...
+```
+
+Pengiriman dilakukan oleh job antrean `SendTelegramTicketNotification`.
+Jalankan worker:
+
+```bash
+php artisan queue:work
+```
+
+Kegagalan Telegram dicatat pada tabel `notification_logs` dan tidak
+menggagalkan penyimpanan tiket. Coba ulang notifikasi gagal dengan:
+
+```bash
+php artisan tickets:retry-notifications
+```
+
+## Pengujian
+
+```bash
+php artisan test --compact
+vendor/bin/pint --dirty
+vendor/bin/phpstan analyse --memory-limit=1G
+npm run types:check
+```
+
+## Struktur Utama
+
+```
+app/Enums/                  Enum status, prioritas, visibilitas, role
+app/Models/                 Model Eloquent dan relasi
+app/Http/Controllers/       Dashboard, Admin\TicketController, User\TicketController
+app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
+app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
+app/Services/               TicketNumberGenerator, TelegramNotifier
+app/Jobs/                   SendTelegramTicketNotification
+database/migrations/        Skema 11 tabel ticketing
+database/seeders/           Admin, personel IT, master data
+resources/js/pages/         Halaman admin/ dan user/
+tests/Feature/Ticketing/    Pengujian fondasi ticketing
+docs/                       Arsitektur, database, catatan pengembangan
+```

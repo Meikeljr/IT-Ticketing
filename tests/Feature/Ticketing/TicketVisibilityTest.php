@@ -1,0 +1,105 @@
+<?php
+
+use App\Enums\TicketStatus;
+use App\Models\Ticket;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+test('a user only sees their own tickets', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+
+    $ownTicket = Ticket::factory()->for($user, 'creator')->create();
+    Ticket::factory()->for($otherUser, 'creator')->create();
+
+    $this->actingAs($user)
+        ->get(route('tickets.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('user/tickets/index')
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.ticket_number', $ownTicket->ticket_number)
+            ->missing('tickets.data.0.assignments')
+            ->missing('tickets.data.0.personnel'),
+        );
+});
+
+test('an admin sees every ticket', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+
+    Ticket::factory()->count(2)->for($user, 'creator')->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/tickets/index')
+            ->has('tickets.data', 2),
+        );
+});
+
+test('an admin can filter tickets by status and search term', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+
+    $openTicket = Ticket::factory()
+        ->for($user, 'creator')
+        ->status(TicketStatus::Open)
+        ->create(['title' => 'Printer rusak']);
+
+    Ticket::factory()
+        ->for($user, 'creator')
+        ->status(TicketStatus::Resolved)
+        ->create(['title' => 'Email tidak bisa dikirim']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', ['status' => 'open']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $openTicket->id),
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', ['search' => 'Printer']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $openTicket->id),
+        );
+});
+
+test('admin ticket list is paginated', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+
+    Ticket::factory()->count(16)->for($user, 'creator')->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 15)
+            ->where('tickets.total', 16),
+        );
+});
+
+test('ticket policy prevents users from viewing other users tickets', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $admin = User::factory()->admin()->create();
+
+    $ownTicket = Ticket::factory()->for($user, 'creator')->create();
+    $otherTicket = Ticket::factory()->for($otherUser, 'creator')->create();
+
+    expect($user->can('view', $ownTicket))->toBeTrue()
+        ->and($user->can('view', $otherTicket))->toBeFalse()
+        ->and($admin->can('view', $otherTicket))->toBeTrue();
+});
+
+test('only admins may change ticket status', function () {
+    $user = User::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $ticket = Ticket::factory()->for($user, 'creator')->create();
+
+    expect($user->can('updateStatus', $ticket))->toBeFalse()
+        ->and($admin->can('updateStatus', $ticket))->toBeTrue();
+});
