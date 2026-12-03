@@ -18,16 +18,16 @@ bukan bukti autentikasi individual.
 
 ## Lapisan Aplikasi
 
-| Lapisan | Lokasi | Tanggung jawab |
-| --- | --- | --- |
-| Routing | `routes/web.php`, `routes/settings.php` | Pemisahan route user dan admin |
-| Middleware | `app/Http/Middleware` | `role:admin`, `active` |
-| Controller | `app/Http/Controllers` | Input HTTP, otorisasi, props Inertia |
-| Policy | `app/Policies/TicketPolicy.php` | Kepemilikan tiket dan aksi internal |
-| Service | `app/Services` | Nomor tiket dan klien Telegram |
-| Job | `app/Jobs` | Pengiriman notifikasi asinkron |
-| Model | `app/Models` | Relasi, cast enum, scope |
-| Presentasi | `resources/js/pages` | Halaman admin dan user terpisah |
+| Lapisan    | Lokasi                                  | Tanggung jawab                       |
+| ---------- | --------------------------------------- | ------------------------------------ |
+| Routing    | `routes/web.php`, `routes/settings.php` | Pemisahan route user dan admin       |
+| Middleware | `app/Http/Middleware`                   | `role:admin`, `active`               |
+| Controller | `app/Http/Controllers`                  | Input HTTP, otorisasi, props Inertia |
+| Policy     | `app/Policies/TicketPolicy.php`         | Kepemilikan tiket dan aksi internal  |
+| Service    | `app/Services`                          | Nomor tiket dan klien Telegram       |
+| Job        | `app/Jobs`                              | Pengiriman notifikasi asinkron       |
+| Model      | `app/Models`                            | Relasi, cast enum, scope             |
+| Presentasi | `resources/js/pages`                    | Halaman admin dan user terpisah      |
 
 ## Alur Otorisasi
 

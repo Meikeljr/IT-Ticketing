@@ -7,17 +7,17 @@ dapat dijalankan ulang dengan `php artisan migrate:fresh --seed`.
 
 ### `users`
 
-| Kolom | Tipe | Catatan |
-| --- | --- | --- |
-| `id` | bigint | PK |
-| `name` | string | |
-| `email` | string | unik |
-| `role` | string | `admin` atau `user`, index |
-| `department_id` | FK `departments` | nullable, null on delete |
-| `is_active` | boolean | default true |
-| `password` | string | hash Laravel |
-| `email_verified_at` | timestamp | tidak dipakai (verifikasi dimatikan) |
-| timestamps | | |
+| Kolom               | Tipe             | Catatan                              |
+| ------------------- | ---------------- | ------------------------------------ |
+| `id`                | bigint           | PK                                   |
+| `name`              | string           |                                      |
+| `email`             | string           | unik                                 |
+| `role`              | string           | `admin` atau `user`, index           |
+| `department_id`     | FK `departments` | nullable, null on delete             |
+| `is_active`         | boolean          | default true                         |
+| `password`          | string           | hash Laravel                         |
+| `email_verified_at` | timestamp        | tidak dipakai (verifikasi dimatikan) |
+| timestamps          |                  |                                      |
 
 ### `departments`
 
@@ -37,20 +37,20 @@ dapat dijalankan ulang dengan `php artisan migrate:fresh --seed`.
 
 ### `tickets`
 
-| Kolom | Tipe | Catatan |
-| --- | --- | --- |
-| `id` | bigint | PK |
-| `ticket_number` | string | **unik**, format `IT-YYYY-NNNNNN` |
-| `created_by` | FK `users` | restrict on delete |
-| `category_id` | FK `categories` | restrict on delete |
-| `location_id` | FK `locations` | nullable, null on delete |
-| `title` | string | |
-| `description` | text | |
-| `asset_information` | text | nullable |
-| `priority` | string | `low`, `medium`, `high`, `critical`, index |
-| `status` | string | `open`, `in_progress`, `pending`, `resolved`, `closed`, `reopened`, index |
-| `resolved_at`, `closed_at` | timestamp | nullable |
-| `created_at` | timestamp | index |
+| Kolom                      | Tipe            | Catatan                                                                   |
+| -------------------------- | --------------- | ------------------------------------------------------------------------- |
+| `id`                       | bigint          | PK                                                                        |
+| `ticket_number`            | string          | **unik**, format `IT-YYYY-NNNNNN`                                         |
+| `created_by`               | FK `users`      | restrict on delete                                                        |
+| `category_id`              | FK `categories` | restrict on delete                                                        |
+| `location_id`              | FK `locations`  | nullable, null on delete                                                  |
+| `title`                    | string          |                                                                           |
+| `description`              | text            |                                                                           |
+| `asset_information`        | text            | nullable                                                                  |
+| `priority`                 | string          | `low`, `medium`, `high`, `critical`, index                                |
+| `status`                   | string          | `open`, `in_progress`, `pending`, `resolved`, `closed`, `reopened`, index |
+| `resolved_at`, `closed_at` | timestamp       | nullable                                                                  |
+| `created_at`               | timestamp       | index                                                                     |
 
 ### `ticket_assignments`
 
