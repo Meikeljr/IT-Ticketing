@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('ticket_activities', function (Blueprint $table) {
             $table->id();
             $table->foreignId('ticket_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('it_personnel_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('it_personnel_id')->nullable()->constrained('it_personnel')->nullOnDelete();
             $table->string('activity_type');
             $table->string('visibility')->default('internal')->index();
             $table->text('description');

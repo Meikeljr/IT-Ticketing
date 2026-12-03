@@ -53,8 +53,9 @@ User membuat tiket
        -> gagal : status failed, tiket tetap tersimpan
 ```
 
-Pada tahap fondasi, pembuatan tiket belum diimplementasikan. Service nomor
-tiket, skema, policy, dan job notifikasi sudah tersedia dan diuji.
+Alur pembuatan tiket dan halaman detail tiket (User dan Admin) sudah
+diimplementasikan dan diuji. Service nomor tiket, skema, policy, dan job
+notifikasi saling terhubung pada alur di atas.
 
 ## Notifikasi Telegram
 

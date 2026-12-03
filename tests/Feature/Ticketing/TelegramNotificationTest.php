@@ -5,6 +5,7 @@ use App\Jobs\SendTelegramTicketNotification;
 use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Services\TelegramNotifier;
+use App\Services\TicketNotificationMessage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -15,22 +16,26 @@ beforeEach(function () {
     ]);
 });
 
-test('the job sends a telegram message for a new ticket', function () {
+test('the job sends the stored telegram message for a new ticket', function () {
     Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
 
     $ticket = Ticket::factory()->create();
-    $log = NotificationLog::factory()->for($ticket)->create();
+    $message = app(TicketNotificationMessage::class)->forNewTicket($ticket);
+    $log = NotificationLog::factory()->for($ticket)->create(['message' => $message]);
 
     (new SendTelegramTicketNotification($log->id))->handle(app(TelegramNotifier::class));
 
     expect($log->refresh()->status)->toBe(NotificationStatus::Sent)
         ->and($log->sent_at)->not->toBeNull();
 
-    Http::assertSent(function ($request) use ($ticket) {
+    expect($message)->toContain($ticket->ticket_number)
+        ->and($message)->toContain($ticket->title)
+        ->and($message)->toContain(route('admin.tickets.show', $ticket));
+
+    Http::assertSent(function ($request) use ($message) {
         return str_contains($request->url(), 'sendMessage')
             && $request['chat_id'] === '-100123456'
-            && str_contains($request['text'], $ticket->ticket_number)
-            && str_contains($request['text'], $ticket->title);
+            && $request['text'] === $message;
     });
 });
 
@@ -70,7 +75,8 @@ test('the retry command requeues failed notifications', function () {
 
     expect($log->refresh()->status)->toBe(NotificationStatus::Pending);
 
-    Queue::assertPushed(SendTelegramTicketNotification::class, function (SendTelegramTicketNotification $job) use ($log) {
-        return $job->notificationLogId === $log->id;
-    });
+    Queue::assertPushed(
+        SendTelegramTicketNotification::class,
+        fn (SendTelegramTicketNotification $job): bool => $job->notificationLogId === $log->id,
+    );
 });

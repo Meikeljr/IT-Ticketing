@@ -118,7 +118,7 @@ app/Models/                 Model Eloquent dan relasi
 app/Http/Controllers/       Dashboard, Admin\TicketController, User\TicketController
 app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
 app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
-app/Services/               TicketNumberGenerator, TelegramNotifier
+app/Services/               TicketNumberGenerator, TicketNotificationMessage, TelegramNotifier
 app/Jobs/                   SendTelegramTicketNotification
 database/migrations/        Skema 11 tabel ticketing
 database/seeders/           Admin, personel IT, master data

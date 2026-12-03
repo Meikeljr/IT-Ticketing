@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import {
     RecentTickets,
@@ -6,7 +6,8 @@ import {
     StatusSummary,
     TicketsLink,
 } from '@/components/ticket-summary';
-import { index as ticketsIndex } from '@/routes/tickets';
+import { Button } from '@/components/ui/button';
+import { create as ticketCreate, index as ticketsIndex } from '@/routes/tickets';
 import type { StatusCount, TicketSummary } from '@/types';
 
 type Props = {
@@ -30,10 +31,15 @@ export default function UserDashboard({
                         title="Dashboard"
                         description="Ringkasan laporan IT milik Anda."
                     />
-                    <TicketsLink
-                        href={ticketsIndex()}
-                        label="Lihat tiket saya"
-                    />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button asChild>
+                            <Link href={ticketCreate()}>Buat Tiket</Link>
+                        </Button>
+                        <TicketsLink
+                            href={ticketsIndex()}
+                            label="Lihat tiket saya"
+                        />
+                    </div>
                 </div>
 
                 <StatusSummary statusCounts={statusCounts} totals={totals} />

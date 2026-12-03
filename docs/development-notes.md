@@ -58,10 +58,9 @@ Unique index menjadi pengaman terakhir.
 - Kebijakan penutupan tiket (otomatis vs manual) belum ditetapkan; status
   `Closed` sudah tersedia di enum dan skema.
 - Lampiran ditunda ke tahap berikutnya.
-- Pengiriman tautan Telegram mengarah ke daftar tiket Admin karena halaman
-  detail tiket belum dibuat.
+- Tautan Telegram mengarah ke halaman detail tiket Admin.
 
-## Status Implementasi (Fondasi)
+## Status Implementasi
 
 Sudah tersedia dan diuji:
 
@@ -71,16 +70,22 @@ Sudah tersedia dan diuji:
 - Dashboard Admin dan User dengan ringkasan status.
 - Daftar tiket read-only untuk Admin (dengan pencarian dan filter status) dan
   daftar tiket milik User.
+- Form pembuatan tiket User (kategori, lokasi, judul, deskripsi, informasi
+  aset) dengan validasi server-side dan status awal `Open`.
+- Halaman detail tiket User (hanya aktivitas publik dan riwayat status) dan
+  detail internal Admin (penugasan, seluruh aktivitas, resolusi, riwayat).
+- Notifikasi Telegram saat tiket baru dibuat, dengan pesan tersimpan di
+  `notification_logs` dan tautan ke detail Admin.
 - Service nomor tiket, service Telegram, job notifikasi, command retry.
 - Pengujian: role, kepemilikan tiket, filter admin, seeder, nomor tiket,
-  kegagalan Telegram, retry.
+  pembuatan tiket, detail User vs Admin, kebocoran data internal, kegagalan
+  Telegram, retry.
 
 Belum diimplementasikan (tahap berikutnya):
 
-- Form pembuatan tiket dan detail tiket.
 - Perubahan prioritas/status, penugasan personel, aktivitas, penyelesaian.
 - CRUD akun User dan master data oleh Admin.
-- Notifikasi Telegram saat pembuatan tiket (menunggu modul pembuatan tiket).
+- Ringkasan penyelesaian publik pada halaman User.
 - Kebijakan penutupan tiket dan konfirmasi User.
 
 ## Perintah Penting

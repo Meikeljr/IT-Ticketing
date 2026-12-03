@@ -78,19 +78,19 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 
 - [x] Buat halaman dashboard User.
 - [x] Buat halaman daftar tiket milik User.
-- [ ] Buat form pembuatan tiket.
-- [ ] Tambahkan field kategori.
-- [ ] Tambahkan field judul.
-- [ ] Tambahkan field deskripsi.
-- [ ] Tambahkan field lokasi/unit kerja.
-- [ ] Tambahkan field informasi perangkat/aset (opsional).
-- [ ] Tambahkan validasi server-side.
+- [x] Buat form pembuatan tiket.
+- [x] Tambahkan field kategori.
+- [x] Tambahkan field judul.
+- [x] Tambahkan field deskripsi.
+- [x] Tambahkan field lokasi/unit kerja.
+- [x] Tambahkan field informasi perangkat/aset (opsional).
+- [x] Tambahkan validasi server-side.
 - [x] Buat generator nomor tiket unik, misalnya `IT-YYYY-000001`.
-- [ ] Simpan pembuat tiket dan waktu pembuatan secara otomatis.
-- [ ] Set status awal menjadi `Open`.
-- [ ] Buat halaman detail tiket User.
-- [ ] Tampilkan nomor tiket, laporan, status, dan riwayat publik.
-- [ ] Tampilkan ringkasan penyelesaian yang bersifat publik.
+- [x] Simpan pembuat tiket dan waktu pembuatan secara otomatis.
+- [x] Set status awal menjadi `Open`.
+- [x] Buat halaman detail tiket User.
+- [x] Tampilkan nomor tiket, laporan, status, dan riwayat publik.
+- [ ] Tampilkan ringkasan penyelesaian yang bersifat publik. (detail User belum memuat resolusi)
 - [x] Pastikan PIC, jumlah personel, assignment, dan catatan internal tidak tampil.
 - [x] Uji bahwa User tidak bisa melihat tiket User lain.
 
@@ -99,7 +99,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat dashboard Admin.
 - [x] Tampilkan ringkasan jumlah tiket berdasarkan status.
 - [x] Buat daftar seluruh tiket.
-- [ ] Buat halaman detail tiket Admin.
+- [x] Buat halaman detail tiket Admin.
 - [x] Tambahkan pencarian nomor tiket/judul.
 - [x] Tambahkan filter status.
 - [ ] Tambahkan filter prioritas.
@@ -110,7 +110,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [ ] Buat aksi perubahan status.
 - [ ] Validasi transisi status yang diperbolehkan.
 - [ ] Simpan setiap perubahan status ke `ticket_status_histories`.
-- [ ] Tampilkan riwayat status pada detail tiket.
+- [x] Tampilkan riwayat status pada detail tiket.
 - [x] Uji filter, pencarian, dan pagination.
 
 ## 6. Penugasan Internal Tim IT
@@ -164,7 +164,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat konfigurasi Telegram di `config/services.php`.
 - [x] Buat service untuk mengirim pesan Telegram.
 - [x] Buat job/queue untuk pengiriman notifikasi.
-- [ ] Kirim notifikasi ketika tiket baru dibuat. (menunggu modul pembuatan tiket)
+- [x] Kirim notifikasi ketika tiket baru dibuat.
 - [x] Sertakan nomor tiket, judul, kategori, lokasi, dan waktu.
 - [x] Sertakan tautan tiket Admin jika aplikasi dapat diakses dari jaringan tujuan.
 - [x] Catat hasil pengiriman ke `notification_logs`.
@@ -178,9 +178,9 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 
 - [x] Buat navigasi berbeda untuk Admin dan User.
 - [x] Buat badge status dan prioritas.
-- [ ] Buat tampilan timeline aktivitas.
+- [x] Buat tampilan timeline aktivitas.
 - [ ] Buat konfirmasi sebelum aksi penting.
-- [ ] Buat notifikasi sukses dan gagal. (toast settings sudah ada; aksi tiket belum)
+- [ ] Buat notifikasi sukses dan gagal. (toast sukses pembuatan tiket sudah ada; notifikasi gagal aksi tiket belum)
 - [x] Buat tampilan loading dan empty state.
 - [x] Pastikan form nyaman digunakan di ponsel.
 - [x] Pastikan tabel dapat digunakan di layar kecil.
@@ -192,13 +192,13 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 ### Pengujian User
 
 - [x] User dapat login/logout.
-- [ ] User dapat membuat tiket.
+- [x] User dapat membuat tiket.
 - [x] Nomor tiket dibuat otomatis dan unik. (generator dan unique index diuji)
 - [x] User dapat melihat tiket miliknya.
 - [x] User tidak dapat melihat tiket milik orang lain.
-- [ ] User dapat melihat status dan pembaruan publik. (status sudah; pembaruan publik belum)
+- [x] User dapat melihat status dan pembaruan publik.
 - [x] User tidak dapat melihat PIC/personel/assignment.
-- [ ] User tidak dapat melihat catatan internal. (belum ada endpoint aktivitas)
+- [x] User tidak dapat melihat catatan internal.
 - [x] User tidak dapat mengubah status.
 
 ### Pengujian Admin
@@ -217,7 +217,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Uji akses User ke route Admin.
 - [x] Uji manipulasi ID tiket pada URL/request. (policy kepemilikan diuji)
 - [x] Uji kebocoran field internal pada JSON/API. (props Inertia User diuji)
-- [ ] Uji validasi input dan upload file jika tersedia.
+- [x] Uji validasi input. (upload file ditunda bersama lampiran)
 - [x] Uji kegagalan Telegram.
 - [x] Uji queue worker dan retry. (retry diuji; worker belum dijalankan di server)
 - [ ] Uji backup dan restore database.

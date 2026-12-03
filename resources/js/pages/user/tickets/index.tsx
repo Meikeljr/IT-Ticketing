@@ -2,7 +2,12 @@ import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
-import { index as ticketsIndex } from '@/routes/tickets';
+import { Button } from '@/components/ui/button';
+import {
+    create as ticketCreate,
+    index as ticketsIndex,
+    show as ticketShow,
+} from '@/routes/tickets';
 import type { Paginated, TicketSummary } from '@/types';
 
 type Props = {
@@ -15,10 +20,15 @@ export default function UserTicketsIndex({ tickets }: Props) {
             <Head title="Tiket Saya" />
 
             <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Tiket Saya"
-                    description="Laporan IT yang Anda buat beserta statusnya."
-                />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <Heading
+                        title="Tiket Saya"
+                        description="Laporan IT yang Anda buat beserta statusnya."
+                    />
+                    <Button asChild>
+                        <Link href={ticketCreate()}>Buat Tiket</Link>
+                    </Button>
+                </div>
 
                 <div className="overflow-x-auto rounded-xl border">
                     <table className="w-full min-w-[640px] text-sm">
@@ -51,10 +61,20 @@ export default function UserTicketsIndex({ tickets }: Props) {
                                 tickets.data.map((ticket) => (
                                     <tr key={ticket.id}>
                                         <td className="px-4 py-3 font-mono text-xs">
-                                            {ticket.ticket_number}
+                                            <Link
+                                                href={ticketShow(ticket.id)}
+                                                className="text-primary underline-offset-4 hover:underline"
+                                            >
+                                                {ticket.ticket_number}
+                                            </Link>
                                         </td>
                                         <td className="px-4 py-3">
-                                            {ticket.title}
+                                            <Link
+                                                href={ticketShow(ticket.id)}
+                                                className="underline-offset-4 hover:underline"
+                                            >
+                                                {ticket.title}
+                                            </Link>
                                         </td>
                                         <td className="px-4 py-3">
                                             {ticket.category ?? '-'}

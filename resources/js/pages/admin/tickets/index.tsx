@@ -5,7 +5,10 @@ import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { index as adminTicketsIndex } from '@/routes/admin/tickets';
+import {
+    index as adminTicketsIndex,
+    show as adminTicketShow,
+} from '@/routes/admin/tickets';
 import type { Paginated, TicketSummary } from '@/types';
 
 type Props = {
@@ -120,10 +123,20 @@ export default function AdminTicketsIndex({
                                 tickets.data.map((ticket) => (
                                     <tr key={ticket.id}>
                                         <td className="px-4 py-3 font-mono text-xs">
-                                            {ticket.ticket_number}
+                                            <Link
+                                                href={adminTicketShow(ticket.id)}
+                                                className="text-primary underline-offset-4 hover:underline"
+                                            >
+                                                {ticket.ticket_number}
+                                            </Link>
                                         </td>
                                         <td className="px-4 py-3">
-                                            {ticket.title}
+                                            <Link
+                                                href={adminTicketShow(ticket.id)}
+                                                className="underline-offset-4 hover:underline"
+                                            >
+                                                {ticket.title}
+                                            </Link>
                                         </td>
                                         <td className="px-4 py-3">
                                             {ticket.creator ?? '-'}

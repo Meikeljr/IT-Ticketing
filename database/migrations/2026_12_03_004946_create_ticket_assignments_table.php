@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('ticket_assignments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('ticket_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('it_personnel_id')->constrained()->restrictOnDelete();
+            $table->foreignId('it_personnel_id')->constrained('it_personnel')->restrictOnDelete();
             $table->timestamp('assigned_at');
             $table->timestamp('unassigned_at')->nullable();
             $table->timestamps();
