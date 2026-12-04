@@ -57,22 +57,22 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat policy agar User hanya dapat mengakses tiket miliknya.
 - [x] Batasi User agar tidak dapat mengubah status tiket.
 - [x] Batasi User agar tidak dapat membaca data penugasan.
-- [ ] Batasi User agar hanya dapat membaca aktivitas `public`. (scope tersedia, endpoint belum ada)
-- [ ] Buat manajemen akun User oleh Admin.
-- [ ] Implementasikan aktivasi/nonaktif akun. (penolakan akun nonaktif sudah ada; UI manajemen belum)
+- [x] Batasi User agar hanya dapat membaca aktivitas `public`.
+- [x] Buat manajemen akun User oleh Admin.
+- [x] Implementasikan aktivasi/nonaktif akun.
 - [x] Uji akses langsung melalui URL dan request HTTP, bukan hanya tampilan UI.
 - [x] Pastikan password di-hash dan validasi login aman.
 
 ## 3. Master Data Admin
 
-- [ ] Buat CRUD departemen.
-- [ ] Buat CRUD lokasi.
-- [ ] Buat CRUD kategori masalah.
-- [ ] Buat CRUD personel IT.
-- [ ] Pastikan data personel IT bukan akun login. (skema dan seeder sudah; CRUD belum)
-- [ ] Validasi agar data master yang tidak aktif tidak dipilih pada tiket baru.
-- [ ] Buat halaman daftar dan form master data.
-- [ ] Uji tambah, ubah, nonaktifkan, dan validasi data.
+- [x] Buat CRUD departemen.
+- [x] Buat CRUD lokasi.
+- [x] Buat CRUD kategori masalah.
+- [x] Buat CRUD personel IT.
+- [x] Pastikan data personel IT bukan akun login.
+- [x] Validasi agar data master yang tidak aktif tidak dipilih pada tiket baru.
+- [x] Buat halaman daftar dan form master data.
+- [x] Uji tambah, ubah, nonaktifkan, dan validasi data.
 
 ## 4. Modul Tiket untuk User
 
@@ -80,7 +80,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat halaman daftar tiket milik User.
 - [x] Buat form pembuatan tiket.
 - [x] Tambahkan field kategori.
-- [x] Tambahkan field judul.
+- [x] Tambahkan field judul. (diisi otomatis dari ringkasan deskripsi; field judul dihapus dari form User)
 - [x] Tambahkan field deskripsi.
 - [x] Tambahkan field lokasi/unit kerja.
 - [x] Tambahkan field informasi perangkat/aset (opsional).
@@ -90,7 +90,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Set status awal menjadi `Open`.
 - [x] Buat halaman detail tiket User.
 - [x] Tampilkan nomor tiket, laporan, status, dan riwayat publik.
-- [ ] Tampilkan ringkasan penyelesaian yang bersifat publik. (detail User belum memuat resolusi)
+- [x] Tampilkan ringkasan penyelesaian yang bersifat publik.
 - [x] Pastikan PIC, jumlah personel, assignment, dan catatan internal tidak tampil.
 - [x] Uji bahwa User tidak bisa melihat tiket User lain.
 
@@ -102,58 +102,58 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat halaman detail tiket Admin.
 - [x] Tambahkan pencarian nomor tiket/judul.
 - [x] Tambahkan filter status.
-- [ ] Tambahkan filter prioritas.
-- [ ] Tambahkan filter kategori.
-- [ ] Tambahkan filter lokasi.
-- [ ] Tambahkan filter rentang tanggal.
-- [ ] Buat aksi perubahan prioritas.
-- [ ] Buat aksi perubahan status.
-- [ ] Validasi transisi status yang diperbolehkan.
-- [ ] Simpan setiap perubahan status ke `ticket_status_histories`.
+- [x] Tambahkan filter prioritas.
+- [x] Tambahkan filter kategori.
+- [x] Tambahkan filter lokasi.
+- [x] Tambahkan filter rentang tanggal.
+- [x] Buat aksi perubahan prioritas.
+- [x] Buat aksi perubahan status.
+- [x] Validasi transisi status yang diperbolehkan.
+- [x] Simpan setiap perubahan status ke `ticket_status_histories`.
 - [x] Tampilkan riwayat status pada detail tiket.
 - [x] Uji filter, pencarian, dan pagination.
 
 ## 6. Penugasan Internal Tim IT
 
-- [ ] Buat komponen penugasan personel pada halaman Admin.
-- [ ] Tampilkan daftar tiga personel IT aktif.
-- [ ] Izinkan Admin memilih satu atau beberapa personel.
-- [ ] Simpan penugasan ke `ticket_assignments`.
-- [ ] Simpan waktu penugasan.
-- [ ] Dukung pelepasan/perubahan penugasan tanpa menghilangkan riwayat.
-- [ ] Tampilkan penugasan hanya pada halaman Admin.
-- [ ] Pastikan data assignment tidak disertakan pada response User.
-- [ ] Uji satu tiket dengan satu personel.
-- [ ] Uji satu tiket dengan beberapa personel.
-- [ ] Uji perubahan penugasan dan riwayatnya.
+- [x] Buat komponen penugasan personel pada halaman Admin.
+- [x] Tampilkan daftar tiga personel IT aktif.
+- [x] Izinkan Admin memilih satu atau beberapa personel.
+- [x] Simpan penugasan ke `ticket_assignments`.
+- [x] Simpan waktu penugasan.
+- [x] Dukung pelepasan/perubahan penugasan tanpa menghilangkan riwayat.
+- [x] Tampilkan penugasan hanya pada halaman Admin.
+- [x] Pastikan data assignment tidak disertakan pada response User.
+- [x] Uji satu tiket dengan satu personel.
+- [x] Uji satu tiket dengan beberapa personel.
+- [x] Uji perubahan penugasan dan riwayatnya.
 
 ## 7. Aktivitas, Catatan, dan Pembaruan
 
-- [ ] Buat form tambah aktivitas untuk Admin.
-- [ ] Tambahkan pilihan visibilitas `internal` atau `public`.
-- [ ] Tambahkan pilihan personel IT yang dinyatakan melakukan aktivitas.
-- [ ] Simpan aktivitas ke `ticket_activities`.
-- [ ] Tampilkan seluruh aktivitas pada halaman Admin.
-- [ ] Tampilkan hanya aktivitas `public` pada halaman User.
-- [ ] Beri penanda visual yang jelas untuk catatan internal.
-- [ ] Validasi agar User tidak dapat mengirim atau mengubah catatan internal.
-- [ ] Uji kebocoran catatan internal melalui endpoint, query, dan tampilan.
+- [x] Buat form tambah aktivitas untuk Admin.
+- [x] Tambahkan pilihan visibilitas `internal` atau `public`.
+- [x] Tambahkan pilihan personel IT yang dinyatakan melakukan aktivitas.
+- [x] Simpan aktivitas ke `ticket_activities`.
+- [x] Tampilkan seluruh aktivitas pada halaman Admin.
+- [x] Tampilkan hanya aktivitas `public` pada halaman User.
+- [x] Beri penanda visual yang jelas untuk catatan internal.
+- [x] Validasi agar User tidak dapat mengirim atau mengubah catatan internal.
+- [x] Uji kebocoran catatan internal melalui endpoint, query, dan tampilan.
 
 ## 8. Penyelesaian dan Penutupan Tiket
 
-- [ ] Buat form penyelesaian tiket untuk Admin.
-- [ ] Wajibkan ringkasan penyelesaian.
-- [ ] Catat personel IT yang dinyatakan menyelesaikan tiket.
-- [ ] Simpan waktu penyelesaian.
-- [ ] Simpan record ke `ticket_resolutions`.
-- [ ] Ubah status tiket menjadi `Resolved`.
-- [ ] Tampilkan ringkasan penyelesaian publik kepada User.
-- [ ] Tentukan dan implementasikan kebijakan penutupan tiket.
-- [ ] Implementasikan status `Closed`.
-- [ ] Implementasikan pembukaan kembali `Reopened`.
-- [ ] Pastikan penyelesaian sebelumnya tetap tersimpan saat tiket dibuka kembali.
-- [ ] Uji alur Open → In Progress → Pending → In Progress → Resolved → Closed.
-- [ ] Uji alur Reopened.
+- [x] Buat form penyelesaian tiket untuk Admin.
+- [x] Wajibkan ringkasan penyelesaian.
+- [x] Catat personel IT yang dinyatakan menyelesaikan tiket.
+- [x] Simpan waktu penyelesaian.
+- [x] Simpan record ke `ticket_resolutions`.
+- [x] Ubah status tiket menjadi `Resolved`.
+- [x] Tampilkan ringkasan penyelesaian publik kepada User.
+- [ ] Tentukan dan implementasikan kebijakan penutupan tiket. (penutupan manual oleh Admin sudah tersedia; kebijakan otomatis belum ditetapkan)
+- [x] Implementasikan status `Closed`.
+- [x] Implementasikan pembukaan kembali `Reopened`.
+- [x] Pastikan penyelesaian sebelumnya tetap tersimpan saat tiket dibuka kembali.
+- [x] Uji alur Open → In Progress → Pending → In Progress → Resolved → Closed.
+- [x] Uji alur Reopened.
 
 ## 9. Integrasi Telegram Bot
 
@@ -204,12 +204,12 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 ### Pengujian Admin
 
 - [x] Admin dapat melihat seluruh tiket.
-- [ ] Admin dapat mengubah prioritas dan status.
-- [ ] Admin dapat menugaskan satu atau beberapa personel.
-- [ ] Admin dapat mencatat aktivitas internal dan publik.
-- [ ] Admin dapat mencatat personel penyelesai.
-- [ ] Admin dapat melihat riwayat tiket.
-- [ ] Admin dapat mengelola akun User dan master data.
+- [x] Admin dapat mengubah prioritas dan status.
+- [x] Admin dapat menugaskan satu atau beberapa personel.
+- [x] Admin dapat mencatat aktivitas internal dan publik.
+- [x] Admin dapat mencatat personel penyelesai.
+- [x] Admin dapat melihat riwayat tiket.
+- [x] Admin dapat mengelola akun User dan master data.
 
 ### Pengujian Keamanan dan Integrasi
 

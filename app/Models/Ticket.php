@@ -23,7 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property string $description
  * @property string|null $asset_information
- * @property TicketPriority $priority
+ * @property TicketPriority|null $priority
  * @property TicketStatus $status
  * @property Carbon|null $resolved_at
  * @property Carbon|null $closed_at

@@ -2,14 +2,29 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ActivityVisibility;
+use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ResolveTicketRequest;
+use App\Http\Requests\StoreTicketActivityRequest;
+use App\Http\Requests\SyncTicketAssignmentsRequest;
+use App\Http\Requests\UpdateTicketPriorityRequest;
+use App\Http\Requests\UpdateTicketStatusRequest;
+use App\Models\Category;
+use App\Models\ItPersonnel;
+use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketAssignment;
 use App\Models\TicketResolution;
 use App\Models\TicketStatusHistory;
+use App\Services\TicketAssignmentManager;
+use App\Services\TicketResolver;
+use App\Services\TicketStatusUpdater;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -17,6 +32,12 @@ use Inertia\Response;
 
 class TicketController extends Controller
 {
+    public function __construct(
+        private readonly TicketStatusUpdater $statusUpdater,
+        private readonly TicketAssignmentManager $assignmentManager,
+        private readonly TicketResolver $ticketResolver,
+    ) {}
+
     /**
      * Display all tickets for the IT team.
      */
@@ -24,6 +45,15 @@ class TicketController extends Controller
     {
         $filters = $request->validate([
             'status' => ['nullable', Rule::enum(TicketStatus::class)],
+            'priority' => ['nullable', Rule::enum(TicketPriority::class)],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => [
+                'nullable',
+                'date_format:Y-m-d',
+                Rule::when($request->filled('date_from'), ['after_or_equal:date_from']),
+            ],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
 
@@ -32,6 +62,34 @@ class TicketController extends Controller
             ->when(
                 $filters['status'] ?? null,
                 fn ($query, string $status) => $query->where('status', $status),
+            )
+            ->when(
+                $filters['priority'] ?? null,
+                fn ($query, string $priority) => $query->where('priority', $priority),
+            )
+            ->when(
+                $filters['category_id'] ?? null,
+                fn ($query, int|string $categoryId) => $query->where('category_id', $categoryId),
+            )
+            ->when(
+                $filters['location_id'] ?? null,
+                fn ($query, int|string $locationId) => $query->where('location_id', $locationId),
+            )
+            ->when(
+                $filters['date_from'] ?? null,
+                fn ($query, string $dateFrom) => $query->where(
+                    'created_at',
+                    '>=',
+                    Carbon::createFromFormat('Y-m-d', $dateFrom)->startOfDay(),
+                ),
+            )
+            ->when(
+                $filters['date_to'] ?? null,
+                fn ($query, string $dateTo) => $query->where(
+                    'created_at',
+                    '<=',
+                    Carbon::createFromFormat('Y-m-d', $dateTo)->endOfDay(),
+                ),
             )
             ->when(
                 $filters['search'] ?? null,
@@ -51,8 +109,8 @@ class TicketController extends Controller
                 'title' => $ticket->title,
                 'status' => $ticket->status->value,
                 'status_label' => $ticket->status->label(),
-                'priority' => $ticket->priority->value,
-                'priority_label' => $ticket->priority->label(),
+                'priority' => $ticket->priority?->value,
+                'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
                 'location' => $ticket->location?->name,
                 'creator' => $ticket->creator?->name,
@@ -60,6 +118,11 @@ class TicketController extends Controller
             ]),
             'filters' => [
                 'status' => $filters['status'] ?? null,
+                'priority' => $filters['priority'] ?? null,
+                'category_id' => isset($filters['category_id']) ? (string) $filters['category_id'] : null,
+                'location_id' => isset($filters['location_id']) ? (string) $filters['location_id'] : null,
+                'date_from' => $filters['date_from'] ?? null,
+                'date_to' => $filters['date_to'] ?? null,
                 'search' => $filters['search'] ?? null,
             ],
             'statuses' => array_map(
@@ -69,6 +132,15 @@ class TicketController extends Controller
                 ],
                 TicketStatus::cases(),
             ),
+            'priorities' => array_map(
+                fn (TicketPriority $priority): array => [
+                    'value' => $priority->value,
+                    'label' => $priority->label(),
+                ],
+                TicketPriority::cases(),
+            ),
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'locations' => Location::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -98,8 +170,8 @@ class TicketController extends Controller
                 'asset_information' => $ticket->asset_information,
                 'status' => $ticket->status->value,
                 'status_label' => $ticket->status->label(),
-                'priority' => $ticket->priority->value,
-                'priority_label' => $ticket->priority->label(),
+                'priority' => $ticket->priority?->value,
+                'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
                 'location' => $ticket->location?->name,
                 'creator' => [
@@ -110,6 +182,42 @@ class TicketController extends Controller
                 'resolved_at' => $ticket->resolved_at?->toIso8601String(),
                 'closed_at' => $ticket->closed_at?->toIso8601String(),
             ],
+            'availableStatuses' => array_map(
+                fn (TicketStatus $status): array => [
+                    'value' => $status->value,
+                    'label' => $status->label(),
+                ],
+                $ticket->status->allowedTransitions(),
+            ),
+            'canResolve' => $ticket->status->canTransitionTo(TicketStatus::Resolved),
+            'priorities' => array_map(
+                fn (TicketPriority $priority): array => [
+                    'value' => $priority->value,
+                    'label' => $priority->label(),
+                ],
+                TicketPriority::cases(),
+            ),
+            'visibilities' => array_map(
+                fn (ActivityVisibility $visibility): array => [
+                    'value' => $visibility->value,
+                    'label' => $visibility->label(),
+                ],
+                ActivityVisibility::cases(),
+            ),
+            'activityTypes' => [
+                ['value' => 'troubleshooting', 'label' => 'Troubleshooting'],
+                ['value' => 'note', 'label' => 'Catatan'],
+                ['value' => 'update', 'label' => 'Pembaruan'],
+            ],
+            'itPersonnel' => ItPersonnel::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'activePersonnelIds' => $ticket->assignments
+                ->whereNull('unassigned_at')
+                ->pluck('it_personnel_id')
+                ->values()
+                ->all(),
             'assignments' => $ticket->assignments
                 ->sortBy('assigned_at')
                 ->values()
@@ -158,5 +266,88 @@ class TicketController extends Controller
                 ])
                 ->all(),
         ]);
+    }
+
+    /**
+     * Update the ticket status and record the transition.
+     */
+    public function updateStatus(UpdateTicketStatusRequest $request, Ticket $ticket): RedirectResponse
+    {
+        $this->statusUpdater->update(
+            $ticket,
+            TicketStatus::from($request->string('status')->value()),
+            $request->user(),
+            $request->filled('note') ? $request->string('note')->trim()->value() : null,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Status tiket diperbarui.')]);
+
+        return to_route('admin.tickets.show', $ticket);
+    }
+
+    /**
+     * Update the ticket priority.
+     */
+    public function updatePriority(UpdateTicketPriorityRequest $request, Ticket $ticket): RedirectResponse
+    {
+        $ticket->update([
+            'priority' => TicketPriority::from($request->string('priority')->value()),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Prioritas tiket diperbarui.')]);
+
+        return to_route('admin.tickets.show', $ticket);
+    }
+
+    /**
+     * Synchronize active IT personnel assignments for the ticket.
+     */
+    public function syncAssignments(SyncTicketAssignmentsRequest $request, Ticket $ticket): RedirectResponse
+    {
+        /** @var array<int, int|string> $personnelIds */
+        $personnelIds = $request->validated('personnel_ids');
+
+        $this->assignmentManager->sync(
+            $ticket,
+            array_map(fn (int|string $id): int => (int) $id, $personnelIds),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Penugasan personel diperbarui.')]);
+
+        return to_route('admin.tickets.show', $ticket);
+    }
+
+    /**
+     * Record an internal or public activity on the ticket.
+     */
+    public function storeActivity(StoreTicketActivityRequest $request, Ticket $ticket): RedirectResponse
+    {
+        $ticket->activities()->create([
+            'it_personnel_id' => $request->integer('it_personnel_id'),
+            'activity_type' => $request->string('activity_type')->value(),
+            'visibility' => ActivityVisibility::from($request->string('visibility')->value()),
+            'description' => $request->string('description')->trim()->value(),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Aktivitas ditambahkan.')]);
+
+        return to_route('admin.tickets.show', $ticket);
+    }
+
+    /**
+     * Record a resolution summary and mark the ticket as resolved.
+     */
+    public function resolve(ResolveTicketRequest $request, Ticket $ticket): RedirectResponse
+    {
+        $this->ticketResolver->resolve(
+            $ticket,
+            $request->integer('resolved_by'),
+            $request->string('resolution_notes')->trim()->value(),
+            $request->user(),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket ditandai selesai.')]);
+
+        return to_route('admin.tickets.show', $ticket);
     }
 }

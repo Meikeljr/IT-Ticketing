@@ -4,7 +4,6 @@ namespace App\Http\Controllers\User;
 
 use App\Enums\ActivityVisibility;
 use App\Enums\NotificationStatus;
-use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTicketRequest;
@@ -14,6 +13,7 @@ use App\Models\Location;
 use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
+use App\Models\TicketResolution;
 use App\Models\TicketStatusHistory;
 use App\Services\TicketNotificationMessage;
 use App\Services\TicketNumberGenerator;
@@ -21,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,8 +52,8 @@ class TicketController extends Controller
                 'title' => $ticket->title,
                 'status' => $ticket->status->value,
                 'status_label' => $ticket->status->label(),
-                'priority' => $ticket->priority->value,
-                'priority_label' => $ticket->priority->label(),
+                'priority' => $ticket->priority?->value,
+                'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
                 'location' => $ticket->location?->name,
                 'created_at' => $ticket->created_at?->toIso8601String(),
@@ -82,17 +83,19 @@ class TicketController extends Controller
     public function store(StoreTicketRequest $request): RedirectResponse
     {
         [$ticket, $notificationLog] = DB::transaction(function () use ($request): array {
+            $description = $request->string('description')->trim()->value();
+
             $ticket = Ticket::query()->create([
                 'ticket_number' => $this->ticketNumbers->next(),
                 'created_by' => $request->user()->id,
                 'category_id' => $request->integer('category_id'),
                 'location_id' => $request->filled('location_id') ? $request->integer('location_id') : null,
-                'title' => $request->string('title')->trim()->value(),
-                'description' => $request->string('description')->trim()->value(),
+                'title' => Str::of($description)->squish()->limit(120)->value(),
+                'description' => $description,
                 'asset_information' => $request->filled('asset_information')
                     ? $request->string('asset_information')->trim()->value()
                     : null,
-                'priority' => TicketPriority::Medium,
+                'priority' => null,
                 'status' => TicketStatus::Open,
             ]);
 
@@ -132,8 +135,8 @@ class TicketController extends Controller
     /**
      * Display the ticket for its owner.
      *
-     * Only public activities are exposed; assignments, personnel, internal
-     * notes, and internal resolutions never reach this response.
+     * Only public activities and public resolution summaries are exposed;
+     * assignments, IT personnel identities, and internal notes never reach this response.
      */
     public function show(Ticket $ticket): Response
     {
@@ -150,8 +153,8 @@ class TicketController extends Controller
                 'asset_information' => $ticket->asset_information,
                 'status' => $ticket->status->value,
                 'status_label' => $ticket->status->label(),
-                'priority' => $ticket->priority->value,
-                'priority_label' => $ticket->priority->label(),
+                'priority' => $ticket->priority?->value,
+                'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
                 'location' => $ticket->location?->name,
                 'created_at' => $ticket->created_at?->toIso8601String(),
@@ -167,6 +170,15 @@ class TicketController extends Controller
                     'activity_type' => $activity->activity_type,
                     'description' => $activity->description,
                     'created_at' => $activity->created_at?->toIso8601String(),
+                ])
+                ->all(),
+            'resolutions' => $ticket->resolutions()
+                ->orderBy('resolved_at')
+                ->get(['id', 'resolution_notes', 'resolved_at'])
+                ->map(fn (TicketResolution $resolution): array => [
+                    'id' => $resolution->id,
+                    'resolution_notes' => $resolution->resolution_notes,
+                    'resolved_at' => $resolution->resolved_at->toIso8601String(),
                 ])
                 ->all(),
             'statusHistories' => $ticket->statusHistories()

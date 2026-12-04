@@ -1,6 +1,9 @@
 <?php
 
+use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Models\Category;
+use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -66,6 +69,73 @@ test('an admin can filter tickets by status and search term', function () {
             ->has('tickets.data', 1)
             ->where('tickets.data.0.id', $openTicket->id),
         );
+});
+
+test('an admin can filter tickets by priority, category, location, and date range', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+    $network = Category::factory()->create(['name' => 'Jaringan']);
+    $hardware = Category::factory()->create(['name' => 'Hardware']);
+    $officeA = Location::factory()->create(['name' => 'Lantai 1']);
+    $officeB = Location::factory()->create(['name' => 'Lantai 2']);
+
+    $matching = Ticket::factory()
+        ->for($user, 'creator')
+        ->for($network)
+        ->for($officeA)
+        ->priority(TicketPriority::Critical)
+        ->create([
+            'created_at' => '2026-12-02 10:00:00',
+            'updated_at' => '2026-12-02 10:00:00',
+        ]);
+
+    Ticket::factory()
+        ->for($user, 'creator')
+        ->for($hardware)
+        ->for($officeB)
+        ->priority(TicketPriority::Low)
+        ->create([
+            'created_at' => '2026-11-15 10:00:00',
+            'updated_at' => '2026-11-15 10:00:00',
+        ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', ['priority' => TicketPriority::Critical->value]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $matching->id),
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', ['category_id' => $network->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $matching->id),
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', ['location_id' => $officeA->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $matching->id),
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', [
+            'date_from' => '2026-12-01',
+            'date_to' => '2026-12-03',
+        ]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $matching->id),
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', [
+            'date_from' => '2026-12-05',
+            'date_to' => '2026-12-01',
+        ]))
+        ->assertSessionHasErrors('date_to');
 });
 
 test('admin ticket list is paginated', function () {

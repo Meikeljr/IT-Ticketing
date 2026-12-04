@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, Ticket } from 'lucide-react';
+import { Database, LayoutGrid, Ticket, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,31 +13,51 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as adminMasterDataIndex } from '@/routes/admin/master-data';
 import { index as adminTicketsIndex } from '@/routes/admin/tickets';
+import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as ticketsIndex } from '@/routes/tickets';
 import type { Auth, NavItem } from '@/types';
 
 export function AppSidebar() {
     const { auth } = usePage<{ auth: Auth }>().props;
 
-    const mainNavItems: NavItem[] = [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-            icon: LayoutGrid,
-        },
+    const mainNavItems: NavItem[] =
         auth.user.role === 'admin'
-            ? {
-                  title: 'Semua Tiket',
-                  href: adminTicketsIndex(),
-                  icon: Ticket,
-              }
-            : {
-                  title: 'Tiket Saya',
-                  href: ticketsIndex(),
-                  icon: Ticket,
-              },
-    ];
+            ? [
+                  {
+                      title: 'Dashboard',
+                      href: dashboard(),
+                      icon: LayoutGrid,
+                  },
+                  {
+                      title: 'Semua Tiket',
+                      href: adminTicketsIndex(),
+                      icon: Ticket,
+                  },
+                  {
+                      title: 'Master Data',
+                      href: adminMasterDataIndex(),
+                      icon: Database,
+                  },
+                  {
+                      title: 'Kelola User',
+                      href: adminUsersIndex(),
+                      icon: Users,
+                  },
+              ]
+            : [
+                  {
+                      title: 'Dashboard',
+                      href: dashboard(),
+                      icon: LayoutGrid,
+                  },
+                  {
+                      title: 'Tiket Saya',
+                      href: ticketsIndex(),
+                      icon: Ticket,
+                  },
+              ];
 
     return (
         <Sidebar collapsible="icon" variant="inset">

@@ -2,7 +2,6 @@
 
 use App\Enums\ActivityVisibility;
 use App\Enums\NotificationStatus;
-use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Jobs\SendTelegramTicketNotification;
 use App\Models\Category;
@@ -41,7 +40,6 @@ test('a user can create a ticket', function () {
     $response = $this->actingAs($user)->post(route('tickets.store'), [
         'category_id' => $category->id,
         'location_id' => $location->id,
-        'title' => 'Printer tidak bisa mencetak',
         'description' => 'Printer di lantai 2 menampilkan error kertas macet.',
         'asset_information' => 'Printer HP LaserJet, inventaris PRN-001.',
     ]);
@@ -54,11 +52,11 @@ test('a user can create a ticket', function () {
         ->and($ticket->created_by)->toBe($user->id)
         ->and($ticket->category_id)->toBe($category->id)
         ->and($ticket->location_id)->toBe($location->id)
-        ->and($ticket->title)->toBe('Printer tidak bisa mencetak')
+        ->and($ticket->title)->toBe('Printer di lantai 2 menampilkan error kertas macet.')
         ->and($ticket->description)->toBe('Printer di lantai 2 menampilkan error kertas macet.')
         ->and($ticket->asset_information)->toBe('Printer HP LaserJet, inventaris PRN-001.')
         ->and($ticket->status)->toBe(TicketStatus::Open)
-        ->and($ticket->priority)->toBe(TicketPriority::Medium);
+        ->and($ticket->priority)->toBeNull();
 
     expect($ticket->statusHistories()->count())->toBe(1)
         ->and($ticket->activities()->count())->toBe(1);
@@ -90,7 +88,6 @@ test('location and asset information are optional', function () {
 
     $this->actingAs($user)->post(route('tickets.store'), [
         'category_id' => $category->id,
-        'title' => 'Aplikasi lambat',
         'description' => 'Aplikasi internal lambat sejak pagi.',
     ])->assertRedirect();
 
@@ -109,13 +106,11 @@ test('ticket creation validates input and rejects inactive categories', function
     $this->actingAs($user)->post(route('tickets.store'), [
         'category_id' => $inactiveCategory->id,
         'location_id' => 999999,
-        'title' => '',
         'description' => '',
         'asset_information' => str_repeat('a', 2001),
     ])->assertSessionHasErrors([
         'category_id',
         'location_id',
-        'title',
         'description',
         'asset_information',
     ]);
@@ -134,7 +129,6 @@ test('an inactive user cannot create a ticket', function () {
 
     $this->actingAs($user)->post(route('tickets.store'), [
         'category_id' => $category->id,
-        'title' => 'Tidak boleh',
         'description' => 'Tidak boleh',
     ])->assertForbidden();
 

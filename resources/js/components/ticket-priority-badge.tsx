@@ -13,15 +13,26 @@ export function TicketPriorityBadge({
     priority,
     label,
 }: {
-    priority: string;
-    label: string;
+    priority: string | null;
+    label: string | null;
 }) {
+    if (!priority) {
+        return (
+            <Badge
+                variant="outline"
+                className="border-dashed text-muted-foreground"
+            >
+                {label ?? 'Belum ditetapkan'}
+            </Badge>
+        );
+    }
+
     return (
         <Badge
             variant="outline"
             className={cn(priorityStyles[priority] ?? priorityStyles.medium)}
         >
-            {label}
+            {label ?? priority}
         </Badge>
     );
 }

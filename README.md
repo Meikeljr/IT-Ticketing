@@ -5,14 +5,14 @@ Dokumen kebutuhan ada di `prd.md`, checklist pengembangan di `todo.md`.
 
 ## Stack
 
-| Komponen    | Versi / Pilihan                                      |
-| ----------- | ---------------------------------------------------- |
-| PHP         | 8.5                                                  |
-| Laravel     | 13.45                                                |
-| Database    | SQLite (pengembangan), MySQL (deployment)            |
-| Frontend    | React 19 + Inertia v3 + TypeScript + Tailwind CSS v4 |
-| Autentikasi | Laravel Fortify (login/logout, reset password)       |
-| Testing     | Pest                                                 |
+| Komponen | Versi / Pilihan |
+| --- | --- |
+| PHP | 8.5 |
+| Laravel | 13.45 |
+| Database | SQLite (pengembangan), MySQL (deployment) |
+| Frontend | React 19 + Inertia v3 + TypeScript + Tailwind CSS v4 |
+| Autentikasi | Laravel Fortify (login/logout, reset password) |
+| Testing | Pest |
 
 > Catatan: PRD merekomendasikan Blade, tetapi proyek awal sudah berupa
 > Laravel React Starter Kit yang berfungsi penuh. Keputusan mempertahankan
@@ -47,8 +47,8 @@ npm run dev
 Seeder membuat **satu akun Admin bersama** dan **tiga data personel IT**
 (personel bukan akun login).
 
-| Peran | Email                  | Password   |
-| ----- | ---------------------- | ---------- |
+| Peran | Email | Password |
+| --- | --- | --- |
 | Admin | `admin@ticketing.test` | `password` |
 
 Ubah kredensial melalui variabel `.env` berikut sebelum menjalankan seeder:
@@ -118,7 +118,7 @@ app/Models/                 Model Eloquent dan relasi
 app/Http/Controllers/       Dashboard, Admin\TicketController, User\TicketController
 app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
 app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
-app/Services/               TicketNumberGenerator, TicketNotificationMessage, TelegramNotifier
+app/Services/               TicketNumberGenerator, TelegramNotifier
 app/Jobs/                   SendTelegramTicketNotification
 database/migrations/        Skema 11 tabel ticketing
 database/seeders/           Admin, personel IT, master data

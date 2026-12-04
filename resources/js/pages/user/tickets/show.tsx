@@ -8,18 +8,21 @@ import { index as ticketsIndex } from '@/routes/tickets';
 import type {
     TicketActivityItem,
     TicketDetail,
+    TicketResolutionItem,
     TicketStatusHistoryItem,
 } from '@/types';
 
 type Props = {
     ticket: TicketDetail;
     activities: TicketActivityItem[];
+    resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
 };
 
 export default function UserTicketShow({
     ticket,
     activities,
+    resolutions,
     statusHistories,
 }: Props) {
     return (
@@ -111,6 +114,37 @@ export default function UserTicketShow({
                                         </p>
                                         <p className="whitespace-pre-line text-sm">
                                             {activity.description}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Ringkasan Penyelesaian</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {resolutions.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada ringkasan penyelesaian.
+                            </p>
+                        ) : (
+                            <ol className="space-y-4">
+                                {resolutions.map((resolution) => (
+                                    <li
+                                        key={resolution.id}
+                                        className="space-y-1 border-l-2 border-emerald-500 pl-4"
+                                    >
+                                        <p className="text-xs text-muted-foreground">
+                                            {formatDateTime(
+                                                resolution.resolved_at,
+                                            )}
+                                        </p>
+                                        <p className="whitespace-pre-line text-sm">
+                                            {resolution.resolution_notes}
                                         </p>
                                     </li>
                                 ))}

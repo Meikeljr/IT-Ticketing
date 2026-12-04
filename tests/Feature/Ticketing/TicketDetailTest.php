@@ -24,7 +24,7 @@ test('a user can view their own ticket with public updates only', function () {
     ]);
     TicketAssignment::factory()->for($ticket)->create();
     TicketResolution::factory()->for($ticket)->create([
-        'resolution_notes' => 'Solusi internal rahasia.',
+        'resolution_notes' => 'Tinta dan driver printer sudah diperbarui.',
     ]);
 
     $this->actingAs($user)
@@ -38,9 +38,12 @@ test('a user can view their own ticket with public updates only', function () {
             ->where('ticket.asset_information', 'PRN-001')
             ->has('activities', 1)
             ->where('activities.0.description', 'Sedang diperiksa oleh tim IT.')
+            ->has('resolutions', 1)
+            ->where('resolutions.0.resolution_notes', 'Tinta dan driver printer sudah diperbarui.')
             ->missing('ticket.assignments')
             ->missing('activities.0.personnel')
-            ->missing('resolutions'),
+            ->missing('resolutions.0.personnel')
+            ->missing('resolutions.0.resolved_by'),
         );
 });
 

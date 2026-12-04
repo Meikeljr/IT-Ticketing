@@ -4,8 +4,8 @@ export type TicketSummary = {
     title: string;
     status: string;
     status_label: string;
-    priority: string;
-    priority_label: string;
+    priority: string | null;
+    priority_label: string | null;
     category: string | null;
     location: string | null;
     creator?: string | null;
@@ -20,8 +20,8 @@ export type TicketDetail = {
     asset_information: string | null;
     status: string;
     status_label: string;
-    priority: string;
-    priority_label: string;
+    priority: string | null;
+    priority_label: string | null;
     category: string | null;
     location: string | null;
     creator?: {
@@ -62,13 +62,18 @@ export type TicketAssignmentItem = {
 export type TicketResolutionItem = {
     id: number;
     resolution_notes: string;
-    personnel: string | null;
+    personnel?: string | null;
     resolved_at: string;
 };
 
 export type TicketOption = {
     id: number;
     name: string;
+};
+
+export type TicketChoice = {
+    value: string;
+    label: string;
 };
 
 export type StatusCount = {
@@ -80,6 +85,46 @@ export type StatusCount = {
 export type TicketTotals = {
     all: number;
     active: number;
+};
+
+export type ManagedUser = {
+    id: number;
+    name: string;
+    email: string;
+    department_id: number | null;
+    department: string | null;
+    is_active: boolean;
+    tickets_count: number;
+    created_at: string | null;
+};
+
+export type DepartmentItem = {
+    id: number;
+    name: string;
+    users_count: number;
+};
+
+export type LocationItem = {
+    id: number;
+    name: string;
+    description: string | null;
+    tickets_count: number;
+};
+
+export type CategoryItem = {
+    id: number;
+    name: string;
+    description: string | null;
+    is_active: boolean;
+    tickets_count: number;
+};
+
+export type ItPersonnelItem = {
+    id: number;
+    name: string;
+    is_active: boolean;
+    assignments_count: number;
+    resolutions_count: number;
 };
 
 export type Paginated<T> = {

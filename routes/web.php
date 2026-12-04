@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\User\TicketController as UserTicketController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +24,33 @@ Route::middleware(['auth', 'active', 'role:admin'])
     ->group(function () {
         Route::get('tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
         Route::get('tickets/{ticket}', [AdminTicketController::class, 'show'])->name('tickets.show');
+        Route::patch('tickets/{ticket}/status', [AdminTicketController::class, 'updateStatus'])->name('tickets.status');
+        Route::patch('tickets/{ticket}/priority', [AdminTicketController::class, 'updatePriority'])->name('tickets.priority');
+        Route::put('tickets/{ticket}/assignments', [AdminTicketController::class, 'syncAssignments'])->name('tickets.assignments');
+        Route::post('tickets/{ticket}/activities', [AdminTicketController::class, 'storeActivity'])->name('tickets.activities');
+        Route::post('tickets/{ticket}/resolve', [AdminTicketController::class, 'resolve'])->name('tickets.resolve');
+
+        Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
+        Route::patch('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+        Route::patch('users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('users.toggle-active');
+
+        Route::get('master-data', [MasterDataController::class, 'index'])->name('master-data.index');
+        Route::post('master-data/departments', [MasterDataController::class, 'storeDepartment'])->name('departments.store');
+        Route::patch('master-data/departments/{department}', [MasterDataController::class, 'updateDepartment'])->name('departments.update');
+        Route::delete('master-data/departments/{department}', [MasterDataController::class, 'destroyDepartment'])->name('departments.destroy');
+
+        Route::post('master-data/locations', [MasterDataController::class, 'storeLocation'])->name('locations.store');
+        Route::patch('master-data/locations/{location}', [MasterDataController::class, 'updateLocation'])->name('locations.update');
+        Route::delete('master-data/locations/{location}', [MasterDataController::class, 'destroyLocation'])->name('locations.destroy');
+
+        Route::post('master-data/categories', [MasterDataController::class, 'storeCategory'])->name('categories.store');
+        Route::patch('master-data/categories/{category}', [MasterDataController::class, 'updateCategory'])->name('categories.update');
+        Route::delete('master-data/categories/{category}', [MasterDataController::class, 'destroyCategory'])->name('categories.destroy');
+
+        Route::post('master-data/it-personnel', [MasterDataController::class, 'storeItPersonnel'])->name('it-personnel.store');
+        Route::patch('master-data/it-personnel/{itPersonnel}', [MasterDataController::class, 'updateItPersonnel'])->name('it-personnel.update');
+        Route::delete('master-data/it-personnel/{itPersonnel}', [MasterDataController::class, 'destroyItPersonnel'])->name('it-personnel.destroy');
     });
 
 require __DIR__.'/settings.php';

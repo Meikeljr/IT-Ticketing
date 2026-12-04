@@ -35,7 +35,6 @@ class StoreTicketRequest extends FormRequest
                 'integer',
                 Rule::exists('locations', 'id'),
             ],
-            'title' => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:5000'],
             'asset_information' => ['nullable', 'string', 'max:2000'],
         ];

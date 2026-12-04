@@ -1,30 +1,43 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/utils';
-import { index as adminTicketsIndex } from '@/routes/admin/tickets';
+import {
+    index as adminTicketsIndex,
+    priority as adminTicketPriority,
+    resolve as adminTicketResolve,
+    status as adminTicketStatus,
+} from '@/routes/admin/tickets';
 import type {
-    TicketActivityItem,
-    TicketAssignmentItem,
+    TicketChoice,
     TicketDetail,
+    TicketOption,
     TicketResolutionItem,
     TicketStatusHistoryItem,
 } from '@/types';
 
 type Props = {
     ticket: TicketDetail;
-    assignments: TicketAssignmentItem[];
-    activities: TicketActivityItem[];
+    availableStatuses: TicketChoice[];
+    canResolve: boolean;
+    priorities: TicketChoice[];
+    itPersonnel: TicketOption[];
     resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
 };
 
 export default function AdminTicketShow({
     ticket,
-    assignments,
-    activities,
+    availableStatuses,
+    canResolve,
+    priorities,
+    itPersonnel,
     resolutions,
     statusHistories,
 }: Props) {
@@ -82,6 +95,140 @@ export default function AdminTicketShow({
 
                 <Card>
                     <CardHeader>
+                        <CardTitle>Kelola Tiket</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid gap-6 lg:grid-cols-2">
+                        <div className="space-y-3">
+                            <p className="text-sm font-medium">Ubah status</p>
+                            {availableStatuses.length === 0 ? (
+                                <p className="text-sm text-muted-foreground">
+                                    Tidak ada transisi status yang tersedia.
+                                </p>
+                            ) : (
+                                <Form
+                                    {...adminTicketStatus.form(ticket.id)}
+                                    className="space-y-3"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="status">
+                                                    Status baru
+                                                </Label>
+                                                <select
+                                                    id="status"
+                                                    name="status"
+                                                    defaultValue={
+                                                        availableStatuses[0]
+                                                            .value
+                                                    }
+                                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                >
+                                                    {availableStatuses.map(
+                                                        (status) => (
+                                                            <option
+                                                                key={
+                                                                    status.value
+                                                                }
+                                                                value={
+                                                                    status.value
+                                                                }
+                                                            >
+                                                                {status.label}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={errors.status}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="note">
+                                                    Catatan status (opsional)
+                                                </Label>
+                                                <textarea
+                                                    id="note"
+                                                    name="note"
+                                                    rows={2}
+                                                    maxLength={1000}
+                                                    placeholder="Catatan internal untuk perubahan status."
+                                                    className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                />
+                                                <InputError
+                                                    message={errors.note}
+                                                />
+                                            </div>
+
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {processing && <Spinner />}
+                                                Perbarui Status
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            )}
+                        </div>
+
+                        <div className="space-y-3">
+                            <p className="text-sm font-medium">Ubah prioritas</p>
+                            <Form
+                                {...adminTicketPriority.form(ticket.id)}
+                                className="space-y-3"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="priority">
+                                                Prioritas baru
+                                            </Label>
+                                            <select
+                                                key={ticket.priority ?? 'empty'}
+                                                id="priority"
+                                                name="priority"
+                                                required
+                                                defaultValue={
+                                                    ticket.priority ?? ''
+                                                }
+                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                            >
+                                                <option value="" disabled>
+                                                    Pilih prioritas
+                                                </option>
+                                                {priorities.map((priority) => (
+                                                    <option
+                                                        key={priority.value}
+                                                        value={priority.value}
+                                                    >
+                                                        {priority.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError
+                                                message={errors.priority}
+                                            />
+                                        </div>
+
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {processing && <Spinner />}
+                                            Perbarui Prioritas
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
                         <CardTitle>Deskripsi Masalah</CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -104,81 +251,92 @@ export default function AdminTicketShow({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Penugasan Personel</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {assignments.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada personel yang ditugaskan.
-                            </p>
-                        ) : (
-                            <ul className="divide-y">
-                                {assignments.map((assignment) => (
-                                    <li
-                                        key={assignment.id}
-                                        className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
-                                    >
-                                        <span className="font-medium">
-                                            {assignment.personnel ?? '-'}
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            {formatDateTime(assignment.assigned_at)}
-                                            {assignment.unassigned_at
-                                                ? ` · dilepas ${formatDateTime(assignment.unassigned_at)}`
-                                                : ''}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Aktivitas</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {activities.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada aktivitas.
-                            </p>
-                        ) : (
-                            <ol className="space-y-4">
-                                {activities.map((activity) => (
-                                    <li
-                                        key={activity.id}
-                                        className="border-l-2 border-primary/40 pl-4"
-                                    >
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className="text-xs text-muted-foreground">
-                                                {formatDateTime(activity.created_at)}
-                                            </span>
-                                            <VisibilityBadge
-                                                visibility={activity.visibility}
-                                                label={activity.visibility_label}
-                                            />
-                                            {activity.personnel && (
-                                                <span className="text-xs text-muted-foreground">
-                                                    {activity.personnel}
-                                                </span>
-                                            )}
-                                        </div>
-                                        <p className="whitespace-pre-line text-sm">
-                                            {activity.description}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ol>
-                        )}
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
                         <CardTitle>Penyelesaian</CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="space-y-6">
+                        {canResolve ? (
+                            <Form
+                                {...adminTicketResolve.form(ticket.id)}
+                                resetOnSuccess={['resolution_notes']}
+                                className="space-y-4 rounded-lg border p-4"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <p className="text-sm font-medium">
+                                            Catat penyelesaian dan tandai
+                                            Resolved
+                                        </p>
+                                        <div className="grid gap-2 sm:max-w-sm">
+                                            <Label htmlFor="resolved_by">
+                                                Personel penyelesai
+                                            </Label>
+                                            <select
+                                                id="resolved_by"
+                                                name="resolved_by"
+                                                required
+                                                defaultValue={
+                                                    itPersonnel[0]?.id ?? ''
+                                                }
+                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                            >
+                                                <option value="" disabled>
+                                                    Pilih personel
+                                                </option>
+                                                {itPersonnel.map((person) => (
+                                                    <option
+                                                        key={person.id}
+                                                        value={person.id}
+                                                    >
+                                                        {person.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError
+                                                message={errors.resolved_by}
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="resolution_notes">
+                                                Ringkasan penyelesaian
+                                            </Label>
+                                            <textarea
+                                                id="resolution_notes"
+                                                name="resolution_notes"
+                                                required
+                                                rows={3}
+                                                maxLength={5000}
+                                                placeholder="Jelaskan solusi yang diterapkan agar dapat dilihat pelapor."
+                                                className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.resolution_notes
+                                                }
+                                            />
+                                        </div>
+
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                processing ||
+                                                itPersonnel.length === 0
+                                            }
+                                        >
+                                            {processing && <Spinner />}
+                                            Selesaikan Tiket
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Tiket berstatus {ticket.status_label}. Buka
+                                kembali tiket terlebih dahulu jika perlu
+                                mencatat penyelesaian baru.
+                            </p>
+                        )}
+
                         {resolutions.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 Belum ada penyelesaian.
@@ -192,10 +350,14 @@ export default function AdminTicketShow({
                                     >
                                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                             <span>
-                                                {formatDateTime(resolution.resolved_at)}
+                                                {formatDateTime(
+                                                    resolution.resolved_at,
+                                                )}
                                             </span>
                                             {resolution.personnel && (
-                                                <span>{resolution.personnel}</span>
+                                                <span>
+                                                    {resolution.personnel}
+                                                </span>
                                             )}
                                         </div>
                                         <p className="whitespace-pre-line text-sm">
@@ -258,26 +420,6 @@ function Info({
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
             <p className="text-sm">{value ?? '-'}</p>
         </div>
-    );
-}
-
-function VisibilityBadge({
-    visibility,
-    label,
-}: {
-    visibility?: string;
-    label?: string;
-}) {
-    return (
-        <span
-            className={
-                visibility === 'internal'
-                    ? 'rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200'
-                    : 'rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-            }
-        >
-            {label ?? visibility ?? '-'}
-        </span>
     );
 }
 

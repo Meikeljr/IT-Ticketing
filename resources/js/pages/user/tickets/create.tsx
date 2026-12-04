@@ -2,7 +2,6 @@ import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { index as ticketsIndex, store } from '@/routes/tickets';
@@ -85,18 +84,6 @@ export default function UserTicketCreate({ categories, locations }: Props) {
                                     ))}
                                 </select>
                                 <InputError message={errors.location_id} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="title">Judul laporan</Label>
-                                <Input
-                                    id="title"
-                                    name="title"
-                                    required
-                                    maxLength={150}
-                                    placeholder="Contoh: Printer tidak bisa mencetak"
-                                />
-                                <InputError message={errors.title} />
                             </div>
 
                             <div className="grid gap-2">
