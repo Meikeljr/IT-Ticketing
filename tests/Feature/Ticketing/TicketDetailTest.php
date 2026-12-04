@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\TicketStatus;
+use App\Models\ItPersonnel;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketAssignment;
@@ -81,12 +83,17 @@ test('an admin sees the full internal ticket detail', function () {
     $admin = User::factory()->admin()->create();
     $user = User::factory()->create();
     $ticket = Ticket::factory()->for($user, 'creator')->create();
+    $personnel = ItPersonnel::factory()->create(['name' => 'Budi Teknisi']);
 
     TicketActivity::factory()->for($ticket)->create([
+        'it_personnel_id' => $personnel->id,
         'description' => 'Catatan internal rahasia.',
     ]);
-    TicketAssignment::factory()->for($ticket)->create();
+    TicketAssignment::factory()->for($ticket)->create([
+        'it_personnel_id' => $personnel->id,
+    ]);
     TicketResolution::factory()->for($ticket)->create([
+        'resolved_by' => $personnel->id,
         'resolution_notes' => 'Solusi internal rahasia.',
     ]);
 
@@ -100,8 +107,31 @@ test('an admin sees the full internal ticket detail', function () {
             ->has('activities', 1)
             ->where('activities.0.description', 'Catatan internal rahasia.')
             ->has('assignments', 1)
+            ->where('assignments.0.personnel', 'Budi Teknisi')
             ->has('resolutions', 1)
-            ->where('resolutions.0.resolution_notes', 'Solusi internal rahasia.'),
+            ->where('resolutions.0.resolution_notes', 'Solusi internal rahasia.')
+            ->where('canResolve', true)
+            ->where('activePersonnelIds', [$personnel->id])
+            ->has('itPersonnel', 1)
+            ->where('itPersonnel.0.name', 'Budi Teknisi')
+            ->has('activityTypes', 3)
+            ->has('visibilities', 2)
+            ->has('availableStatuses')
+            ->has('priorities', 4),
+        );
+});
+
+test('an admin can see reopen transitions on a resolved ticket', function () {
+    $admin = User::factory()->admin()->create();
+    $ticket = Ticket::factory()->status(TicketStatus::Resolved)->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.show', $ticket))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canResolve', false)
+            ->where('availableStatuses.0.value', TicketStatus::Closed->value)
+            ->where('availableStatuses.1.value', TicketStatus::Reopened->value),
         );
 });
 

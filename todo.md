@@ -148,7 +148,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Simpan record ke `ticket_resolutions`.
 - [x] Ubah status tiket menjadi `Resolved`.
 - [x] Tampilkan ringkasan penyelesaian publik kepada User.
-- [ ] Tentukan dan implementasikan kebijakan penutupan tiket. (penutupan manual oleh Admin sudah tersedia; kebijakan otomatis belum ditetapkan)
+- [x] Tentukan dan implementasikan kebijakan penutupan tiket. (Resolved ditutup otomatis setelah 7 hari; dapat diatur via `TICKETING_AUTO_CLOSE_DAYS`, 0 = manual)
 - [x] Implementasikan status `Closed`.
 - [x] Implementasikan pembukaan kembali `Reopened`.
 - [x] Pastikan penyelesaian sebelumnya tetap tersimpan saat tiket dibuka kembali.
@@ -179,12 +179,12 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat navigasi berbeda untuk Admin dan User.
 - [x] Buat badge status dan prioritas.
 - [x] Buat tampilan timeline aktivitas.
-- [ ] Buat konfirmasi sebelum aksi penting.
-- [ ] Buat notifikasi sukses dan gagal. (toast sukses pembuatan tiket sudah ada; notifikasi gagal aksi tiket belum)
+- [x] Buat konfirmasi sebelum aksi penting.
+- [x] Buat notifikasi sukses dan gagal. (toast sukses aksi tiket + toast gagal jaringan/server)
 - [x] Buat tampilan loading dan empty state.
 - [x] Pastikan form nyaman digunakan di ponsel.
 - [x] Pastikan tabel dapat digunakan di layar kecil.
-- [ ] Periksa konsistensi bahasa dan istilah aplikasi. (halaman tiket sudah Indonesia; halaman auth masih Inggris)
+- [x] Periksa konsistensi bahasa dan istilah aplikasi. (halaman tiket dan auth sudah Indonesia)
 - [x] Pastikan informasi internal tidak muncul pada komponen User.
 
 ## 11. Pengujian

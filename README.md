@@ -101,6 +101,25 @@ menggagalkan penyimpanan tiket. Coba ulang notifikasi gagal dengan:
 php artisan tickets:retry-notifications
 ```
 
+## Penutupan Tiket Otomatis
+
+Tiket berstatus `Resolved` ditutup otomatis setelah 7 hari. Ubah grace period
+melalui `.env`:
+
+```dotenv
+TICKETING_AUTO_CLOSE_DAYS=7
+```
+
+Nilai `0` mematikan penutupan otomatis (penutupan manual oleh Admin). Command
+berikut dijadwalkan harian dan juga dapat dijalankan manual:
+
+```bash
+php artisan tickets:close-resolved
+```
+
+Pastikan scheduler berjalan di server (`php artisan schedule:work` saat
+pengembangan atau cron `schedule:run` di production).
+
 ## Pengujian
 
 ```bash

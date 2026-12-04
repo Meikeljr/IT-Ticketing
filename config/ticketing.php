@@ -33,4 +33,18 @@ return [
         'sequence_length' => 6,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Automatic Ticket Closure
+    |--------------------------------------------------------------------------
+    |
+    | Resolved tickets are closed automatically after this many days. Set the
+    | value to 0 (or a negative number) to require manual closure by an admin.
+    |
+    */
+
+    'auto_close' => [
+        'resolved_after_days' => (int) env('TICKETING_AUTO_CLOSE_DAYS', 7),
+    ],
+
 ];

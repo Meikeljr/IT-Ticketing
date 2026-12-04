@@ -50,13 +50,25 @@ Format `IT-YYYY-NNNNNN` dengan sequence per tahun. Generator memakai
 `lockForUpdate` dan harus dipanggil di dalam transaction saat tiket dibuat.
 Unique index menjadi pengaman terakhir.
 
+### 7. Penutupan tiket otomatis
+
+Tiket berstatus `Resolved` ditutup otomatis setelah grace period (default 7
+hari) melalui command `tickets:close-resolved` yang dijadwalkan harian di
+`routes/console.php`. Perubahan dicatat pada `ticket_status_histories` dengan
+akun Admin sebagai `changed_by`. Nilai `TICKETING_AUTO_CLOSE_DAYS=0` mematikan
+penutupan otomatis sehingga Admin menutup manual.
+
+Aksi penting di halaman Admin (status, prioritas, penugasan, penyelesaian)
+memakai konfirmasi sebelum dikirim. Kegagalan jaringan dan error server
+ditampilkan sebagai toast melalui `useFlashToast`.
+
 ## Asumsi
 
 - Satu akun Admin bersama; tidak ada identitas login individual untuk personel
   IT.
 - Format nomor tiket mengikuti contoh PRD `IT-2026-000001`.
-- Kebijakan penutupan tiket (otomatis vs manual) belum ditetapkan; status
-  `Closed` sudah tersedia di enum dan skema.
+- Tiket `Resolved` ditutup otomatis setelah 7 hari, kecuali dikonfigurasi lain
+  atau dinonaktifkan; status `Closed` dan `Reopened` tersedia di enum dan skema.
 - Lampiran ditunda ke tahap berikutnya.
 - Tautan Telegram mengarah ke halaman detail tiket Admin.
 
@@ -68,25 +80,32 @@ Sudah tersedia dan diuji:
 - Login/logout, role Admin/User, middleware role dan status aktif.
 - Policy kepemilikan tiket dan pembatasan aksi internal.
 - Dashboard Admin dan User dengan ringkasan status.
-- Daftar tiket read-only untuk Admin (dengan pencarian dan filter status) dan
-  daftar tiket milik User.
-- Form pembuatan tiket User (kategori, lokasi, judul, deskripsi, informasi
-  aset) dengan validasi server-side dan status awal `Open`.
-- Halaman detail tiket User (hanya aktivitas publik dan riwayat status) dan
-  detail internal Admin (penugasan, seluruh aktivitas, resolusi, riwayat).
+- Daftar tiket Admin dengan pencarian serta filter status, prioritas,
+  kategori, lokasi, dan rentang tanggal; daftar tiket milik User.
+- Form pembuatan tiket User (kategori, lokasi, deskripsi, informasi aset)
+  dengan validasi server-side dan status awal `Open`.
+- Halaman detail tiket User (aktivitas publik, ringkasan penyelesaian, dan
+  riwayat status) dan detail internal Admin.
+- Aksi Admin: ubah prioritas, transisi status tervalidasi, sinkronisasi
+  penugasan personel, aktivitas internal/publik, dan penyelesaian tiket.
+- CRUD master data (departemen, lokasi, kategori, personel IT) dan manajemen
+  akun User dengan aktivasi/nonaktif.
 - Notifikasi Telegram saat tiket baru dibuat, dengan pesan tersimpan di
   `notification_logs` dan tautan ke detail Admin.
-- Service nomor tiket, service Telegram, job notifikasi, command retry.
+- Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
+- Konfirmasi aksi penting dan toast kegagalan jaringan/server.
+- Antarmuka tiket dan autentikasi berbahasa Indonesia.
 - Pengujian: role, kepemilikan tiket, filter admin, seeder, nomor tiket,
-  pembuatan tiket, detail User vs Admin, kebocoran data internal, kegagalan
-  Telegram, retry.
+  pembuatan tiket, detail User vs Admin, kebocoran data internal, siklus status
+  penuh, penugasan, aktivitas, penyelesaian, penutupan otomatis, kegagalan
+  Telegram, retry, dan manajemen master data/user.
 
 Belum diimplementasikan (tahap berikutnya):
 
-- Perubahan prioritas/status, penugasan personel, aktivitas, penyelesaian.
-- CRUD akun User dan master data oleh Admin.
-- Ringkasan penyelesaian publik pada halaman User.
-- Kebijakan penutupan tiket dan konfirmasi User.
+- Langkah manual Telegram (BotFather, grup nyata, verifikasi `chat_id`).
+- Notifikasi Telegram lanjutan (prioritas High/Critical, penugasan, Resolved,
+  Reopened).
+- Deployment production, MySQL, backup/restore, dan pengujian server.
 
 ## Perintah Penting
 
@@ -99,4 +118,5 @@ npm run types:check
 npm run build
 php artisan queue:work
 php artisan tickets:retry-notifications
+php artisan tickets:close-resolved
 ```

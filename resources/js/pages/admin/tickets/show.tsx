@@ -5,16 +5,21 @@ import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/utils';
 import {
+    activities as adminTicketActivities,
+    assignments as adminTicketAssignments,
     index as adminTicketsIndex,
     priority as adminTicketPriority,
     resolve as adminTicketResolve,
     status as adminTicketStatus,
 } from '@/routes/admin/tickets';
 import type {
+    TicketActivityItem,
+    TicketAssignmentItem,
     TicketChoice,
     TicketDetail,
     TicketOption,
@@ -28,6 +33,11 @@ type Props = {
     canResolve: boolean;
     priorities: TicketChoice[];
     itPersonnel: TicketOption[];
+    activePersonnelIds: number[];
+    assignments: TicketAssignmentItem[];
+    activities: TicketActivityItem[];
+    activityTypes: TicketChoice[];
+    visibilities: TicketChoice[];
     resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
 };
@@ -38,6 +48,11 @@ export default function AdminTicketShow({
     canResolve,
     priorities,
     itPersonnel,
+    activePersonnelIds,
+    assignments,
+    activities,
+    activityTypes,
+    visibilities,
     resolutions,
     statusHistories,
 }: Props) {
@@ -107,6 +122,11 @@ export default function AdminTicketShow({
                             ) : (
                                 <Form
                                     {...adminTicketStatus.form(ticket.id)}
+                                    onBefore={() =>
+                                        window.confirm(
+                                            'Ubah status tiket ini? Perubahan akan dicatat pada riwayat status.',
+                                        )
+                                    }
                                     className="space-y-3"
                                 >
                                     {({ processing, errors }) => (
@@ -178,6 +198,11 @@ export default function AdminTicketShow({
                             <p className="text-sm font-medium">Ubah prioritas</p>
                             <Form
                                 {...adminTicketPriority.form(ticket.id)}
+                                onBefore={() =>
+                                    window.confirm(
+                                        'Ubah prioritas tiket ini?',
+                                    )
+                                }
                                 className="space-y-3"
                             >
                                 {({ processing, errors }) => (
@@ -251,12 +276,283 @@ export default function AdminTicketShow({
 
                 <Card>
                     <CardHeader>
+                        <CardTitle>Penugasan Personel</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {itPersonnel.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada personel IT aktif.
+                            </p>
+                        ) : (
+                            <Form
+                                {...adminTicketAssignments.form(ticket.id)}
+                                onBefore={() =>
+                                    window.confirm(
+                                        'Simpan perubahan penugasan personel?',
+                                    )
+                                }
+                                className="space-y-4"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                            {itPersonnel.map((person) => (
+                                                <label
+                                                    key={person.id}
+                                                    className="flex items-center gap-2 text-sm"
+                                                >
+                                                    <Checkbox
+                                                        name="personnel_ids[]"
+                                                        value={person.id}
+                                                        defaultChecked={activePersonnelIds.includes(
+                                                            person.id,
+                                                        )}
+                                                    />
+                                                    {person.name}
+                                                </label>
+                                            ))}
+                                        </div>
+                                        <InputError
+                                            message={errors.personnel_ids}
+                                        />
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {processing && <Spinner />}
+                                            Simpan Penugasan
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        )}
+
+                        {assignments.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada riwayat penugasan.
+                            </p>
+                        ) : (
+                            <ul className="divide-y">
+                                {assignments.map((assignment) => (
+                                    <li
+                                        key={assignment.id}
+                                        className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <span className="font-medium">
+                                            {assignment.personnel ?? '-'}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {formatDateTime(
+                                                assignment.assigned_at,
+                                            )}
+                                            {assignment.unassigned_at
+                                                ? ` · dilepas ${formatDateTime(
+                                                      assignment.unassigned_at,
+                                                  )}`
+                                                : ' · aktif'}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Aktivitas</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {itPersonnel.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Tambahkan personel IT aktif sebelum mencatat
+                                aktivitas.
+                            </p>
+                        ) : (
+                            <Form
+                                {...adminTicketActivities.form(ticket.id)}
+                                resetOnSuccess={['description']}
+                                className="space-y-4 rounded-lg border p-4"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <div className="grid gap-4 sm:grid-cols-3">
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="it_personnel_id">
+                                                    Personel
+                                                </Label>
+                                                <select
+                                                    id="it_personnel_id"
+                                                    name="it_personnel_id"
+                                                    required
+                                                    defaultValue={
+                                                        itPersonnel[0]?.id ?? ''
+                                                    }
+                                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                >
+                                                    {itPersonnel.map(
+                                                        (person) => (
+                                                            <option
+                                                                key={person.id}
+                                                                value={
+                                                                    person.id
+                                                                }
+                                                            >
+                                                                {person.name}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={
+                                                        errors.it_personnel_id
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="activity_type">
+                                                    Jenis aktivitas
+                                                </Label>
+                                                <select
+                                                    id="activity_type"
+                                                    name="activity_type"
+                                                    required
+                                                    defaultValue="troubleshooting"
+                                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                >
+                                                    {activityTypes.map(
+                                                        (type) => (
+                                                            <option
+                                                                key={type.value}
+                                                                value={
+                                                                    type.value
+                                                                }
+                                                            >
+                                                                {type.label}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={errors.activity_type}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="visibility">
+                                                    Visibilitas
+                                                </Label>
+                                                <select
+                                                    id="visibility"
+                                                    name="visibility"
+                                                    required
+                                                    defaultValue="internal"
+                                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                >
+                                                    {visibilities.map(
+                                                        (visibility) => (
+                                                            <option
+                                                                key={
+                                                                    visibility.value
+                                                                }
+                                                                value={
+                                                                    visibility.value
+                                                                }
+                                                            >
+                                                                {
+                                                                    visibility.label
+                                                                }
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={errors.visibility}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="description">
+                                                Deskripsi aktivitas
+                                            </Label>
+                                            <textarea
+                                                id="description"
+                                                name="description"
+                                                required
+                                                rows={3}
+                                                maxLength={5000}
+                                                placeholder="Tuliskan tindakan atau pembaruan yang dilakukan."
+                                                className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                            />
+                                            <InputError
+                                                message={errors.description}
+                                            />
+                                        </div>
+
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {processing && <Spinner />}
+                                            Tambah Aktivitas
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        )}
+
+                        {activities.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada aktivitas.
+                            </p>
+                        ) : (
+                            <ol className="space-y-4">
+                                {activities.map((activity) => (
+                                    <li
+                                        key={activity.id}
+                                        className="border-l-2 border-primary/40 pl-4"
+                                    >
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-xs text-muted-foreground">
+                                                {formatDateTime(
+                                                    activity.created_at,
+                                                )}
+                                            </span>
+                                            <VisibilityBadge
+                                                visibility={activity.visibility}
+                                                label={activity.visibility_label}
+                                            />
+                                            {activity.personnel && (
+                                                <span className="text-xs text-muted-foreground">
+                                                    {activity.personnel}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="whitespace-pre-line text-sm">
+                                            {activity.description}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
                         <CardTitle>Penyelesaian</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         {canResolve ? (
                             <Form
                                 {...adminTicketResolve.form(ticket.id)}
+                                onBefore={() =>
+                                    window.confirm(
+                                        'Tandai tiket sebagai selesai? Ringkasan penyelesaian akan dicatat.',
+                                    )
+                                }
                                 resetOnSuccess={['resolution_notes']}
                                 className="space-y-4 rounded-lg border p-4"
                             >
@@ -420,6 +716,26 @@ function Info({
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
             <p className="text-sm">{value ?? '-'}</p>
         </div>
+    );
+}
+
+function VisibilityBadge({
+    visibility,
+    label,
+}: {
+    visibility?: string;
+    label?: string;
+}) {
+    return (
+        <span
+            className={
+                visibility === 'internal'
+                    ? 'rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                    : 'rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+            }
+        >
+            {label ?? visibility ?? '-'}
+        </span>
     );
 }
 
