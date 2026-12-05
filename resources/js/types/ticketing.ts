@@ -96,6 +96,33 @@ export type TicketAttachmentItem = {
     created_at: string | null;
 };
 
+export type TicketMonthlyReport = {
+    period: {
+        month: number;
+        year: number;
+        label: string;
+        start: string;
+        end: string;
+    };
+    totals: {
+        created: number;
+        resolved: number;
+        active: number;
+        response_measured: number;
+        resolution_measured: number;
+    };
+    statusCounts: StatusCount[];
+    categories: TicketCountItem[];
+    locations: TicketCountItem[];
+    response: { average_hours: number | null };
+    resolution: { average_hours: number | null };
+};
+
+export type TicketCountItem = {
+    name: string;
+    count: number;
+};
+
 export type TicketSlaSummary = {
     response_due_at: string;
     resolution_due_at: string;

@@ -133,6 +133,17 @@ Telegram `ticket.sla_overdue` per tiket aktif yang melewati batas penyelesaian,
 lalu mengisi `sla_reminded_at`. Penanda tersebut dikosongkan saat tiket dibuka
 kembali agar pengingat baru dapat dikirim.
 
+### 15. Laporan bulanan dan ekspor
+
+`TicketReport::forMonth()` menghasilkan ringkasan tiket bulan berjalan: total
+dibuat/selesai/aktif, jumlah per status/kategori/lokasi, serta rata-rata waktu
+respons (transisi status pertama) dan penyelesaian dalam jam. Dashboard Admin
+menampilkan ringkasan bulan berjalan, sedangkan halaman `/admin/reports`
+menyediakan pemilihan bulan/tahun, ekspor CSV
+(`/admin/reports/export`), dan halaman cetak HTML (`/admin/reports/print`).
+Ekspor memakai CSV dan print-friendly HTML agar tidak menambah dependensi
+Excel/PDF.
+
 ## Asumsi
 
 - Satu akun Admin bersama; tidak ada identitas login individual untuk personel
@@ -168,6 +179,8 @@ Sudah tersedia dan diuji:
 - Rating penyelesaian 1–5 beserta komentar dari pemilik tiket.
 - SLA per prioritas dengan override kategori, ringkasan SLA Admin, dan
   pengingat Telegram otomatis untuk tiket yang melewati batas penyelesaian.
+- Laporan bulanan per status/kategori/lokasi, analisis waktu respons dan
+  penyelesaian, ekspor CSV, dan halaman cetak.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
 - Retry notifikasi gagal otomatis setiap jam dan halaman Admin Log Notifikasi.
 - Backup database SQLite dengan rotasi snapshot dan panduan restore.
@@ -178,11 +191,11 @@ Sudah tersedia dan diuji:
   pembuatan tiket, lampiran, detail User vs Admin, kebocoran data internal,
   siklus status penuh, penugasan, aktivitas, penyelesaian, penutupan otomatis,
   kegagalan Telegram, notifikasi multi-event, retry, backup, halaman error,
-  monitor notifikasi, input tiket oleh Admin, dan manajemen master data/user.
+  monitor notifikasi, input tiket oleh Admin, rating, SLA, laporan bulanan, dan
+  manajemen master data/user.
 
 Belum diimplementasikan (tahap berikutnya):
 
-- Statistik/laporan dan ekspor.
 - Deployment production, MySQL, dan pengujian server.
 
 ## Perintah Penting

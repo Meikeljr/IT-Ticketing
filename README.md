@@ -176,6 +176,19 @@ php artisan tickets:send-sla-reminders
 
 Pengingat tidak dikirim ulang sampai tiket dibuka kembali (`Reopened`).
 
+## Laporan Bulanan
+
+Menu **Laporan** (`/admin/reports`) menampilkan statistik bulan berjalan atau
+bulan lain: jumlah tiket dibuat/selesai/aktif, sebaran per status, kategori,
+dan lokasi, serta rata-rata waktu respons dan penyelesaian. Data yang sama
+dirangkum pada dashboard Admin.
+
+- **Ekspor CSV**: `/admin/reports/export?year=2026&month=12`
+- **Halaman cetak**: `/admin/reports/print?year=2026&month=12`
+
+Ekspor memakai CSV dan HTML siap cetak sehingga tidak memerlukan dependensi
+Excel/PDF tambahan.
+
 ## Penutupan Tiket Otomatis
 
 Tiket berstatus `Resolved` ditutup otomatis setelah 7 hari. Ubah grace period
@@ -212,7 +225,7 @@ app/Models/                 Model Eloquent dan relasi
 app/Http/Controllers/       Dashboard, Admin\TicketController, User\TicketController
 app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
 app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
-app/Services/               TicketCreator, TicketEventNotifier, TicketSla, TelegramNotifier
+app/Services/               TicketCreator, TicketEventNotifier, TicketSla, TicketReport, TelegramNotifier
 app/Jobs/                   SendTelegramTicketNotification
 database/migrations/        Skema 13 tabel ticketing
 database/seeders/           Admin, personel IT, master data

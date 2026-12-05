@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
+use App\Services\TicketReport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,7 +15,7 @@ class DashboardController extends Controller
     /**
      * Display the dashboard for the authenticated user's role.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, TicketReport $reports): Response
     {
         $user = $request->user();
         $query = Ticket::query();
@@ -27,6 +28,9 @@ class DashboardController extends Controller
             'statusCounts' => $this->statusCounts($query),
             'totals' => $this->totals($query),
             'recentTickets' => $this->recentTickets($query),
+            ...($user->isAdmin()
+                ? ['monthlyReport' => $reports->forMonth(now()->year, now()->month)]
+                : []),
         ]);
     }
 

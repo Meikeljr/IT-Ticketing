@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import {
     RecentTickets,
@@ -6,20 +6,31 @@ import {
     StatusSummary,
     TicketsLink,
 } from '@/components/ticket-summary';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { index as reportsIndex } from '@/routes/admin/reports';
 import { index as adminTicketsIndex } from '@/routes/admin/tickets';
-import type { StatusCount, TicketSummary } from '@/types';
+import type {
+    StatusCount,
+    TicketMonthlyReport,
+    TicketSummary,
+} from '@/types';
 
 type Props = {
     statusCounts: StatusCount[];
     totals: { all: number; active: number };
     recentTickets: TicketSummary[];
+    monthlyReport: TicketMonthlyReport;
 };
 
 export default function AdminDashboard({
     statusCounts,
     totals,
     recentTickets,
+    monthlyReport,
 }: Props) {
+    const responseAverage = monthlyReport.response.average_hours;
+    const resolutionAverage = monthlyReport.resolution.average_hours;
+
     return (
         <>
             <Head title="Dashboard Admin" />
@@ -38,6 +49,50 @@ export default function AdminDashboard({
 
                 <StatusSummary statusCounts={statusCounts} totals={totals} />
 
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between gap-2">
+                        <CardTitle>
+                            Statistik {monthlyReport.period.label}
+                        </CardTitle>
+                        <Link
+                            href={reportsIndex()}
+                            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                            Buka laporan lengkap
+                        </Link>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        <Stat
+                            label="Tiket dibuat"
+                            value={monthlyReport.totals.created.toString()}
+                        />
+                        <Stat
+                            label="Tiket selesai"
+                            value={monthlyReport.totals.resolved.toString()}
+                        />
+                        <Stat
+                            label="Tiket aktif"
+                            value={monthlyReport.totals.active.toString()}
+                        />
+                        <Stat
+                            label="Rata-rata respons"
+                            value={
+                                responseAverage === null
+                                    ? '-'
+                                    : `${responseAverage} jam`
+                            }
+                        />
+                        <Stat
+                            label="Rata-rata penyelesaian"
+                            value={
+                                resolutionAverage === null
+                                    ? '-'
+                                    : `${resolutionAverage} jam`
+                            }
+                        />
+                    </CardContent>
+                </Card>
+
                 <StatusBreakdown statusCounts={statusCounts} />
 
                 <RecentTickets
@@ -46,6 +101,15 @@ export default function AdminDashboard({
                 />
             </div>
         </>
+    );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
+            <p className="text-lg font-semibold">{value}</p>
+        </div>
     );
 }
 

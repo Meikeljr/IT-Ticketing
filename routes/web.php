@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\Admin\NotificationLogController as AdminNotificationLogController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\DashboardController;
@@ -40,6 +41,10 @@ Route::middleware(['auth', 'active', 'role:admin'])
 
         Route::get('notifications', [AdminNotificationLogController::class, 'index'])->name('notifications.index');
         Route::post('notifications/{notificationLog}/retry', [AdminNotificationLogController::class, 'retry'])->name('notifications.retry');
+
+        Route::get('reports', [AdminReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export', [AdminReportController::class, 'export'])->name('reports.export');
+        Route::get('reports/print', [AdminReportController::class, 'print'])->name('reports.print');
 
         Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
