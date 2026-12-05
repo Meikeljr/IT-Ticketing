@@ -23,7 +23,7 @@ class RetryFailedTicketNotifications extends Command
      *
      * @var string
      */
-    protected $description = 'Re-queue failed Telegram notifications for new tickets';
+    protected $description = 'Re-queue failed Telegram notifications';
 
     /**
      * Execute the console command.
@@ -34,7 +34,6 @@ class RetryFailedTicketNotifications extends Command
 
         $logs = NotificationLog::query()
             ->where('channel', 'telegram')
-            ->where('event_type', 'ticket.created')
             ->where('status', NotificationStatus::Failed)
             ->whereNotNull('ticket_id')
             ->when(

@@ -24,6 +24,7 @@ use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\TicketAssignmentManager;
 use App\Services\TicketCreator;
+use App\Services\TicketEventNotifier;
 use App\Services\TicketResolver;
 use App\Services\TicketStatusUpdater;
 use Illuminate\Http\RedirectResponse;
@@ -40,6 +41,7 @@ class TicketController extends Controller
         private readonly TicketStatusUpdater $statusUpdater,
         private readonly TicketAssignmentManager $assignmentManager,
         private readonly TicketResolver $ticketResolver,
+        private readonly TicketEventNotifier $eventNotifier,
     ) {}
 
     /**
@@ -335,12 +337,20 @@ class TicketController extends Controller
      */
     public function updateStatus(UpdateTicketStatusRequest $request, Ticket $ticket): RedirectResponse
     {
+        $newStatus = TicketStatus::from($request->string('status')->value());
+
         $this->statusUpdater->update(
             $ticket,
-            TicketStatus::from($request->string('status')->value()),
+            $newStatus,
             $request->user(),
             $request->filled('note') ? $request->string('note')->trim()->value() : null,
         );
+
+        match ($newStatus) {
+            TicketStatus::Resolved => $this->eventNotifier->resolved($ticket),
+            TicketStatus::Reopened => $this->eventNotifier->reopened($ticket),
+            default => null,
+        };
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Status tiket diperbarui.')]);
 
@@ -352,9 +362,12 @@ class TicketController extends Controller
      */
     public function updatePriority(UpdateTicketPriorityRequest $request, Ticket $ticket): RedirectResponse
     {
-        $ticket->update([
-            'priority' => TicketPriority::from($request->string('priority')->value()),
-        ]);
+        $oldPriority = $ticket->priority;
+        $newPriority = TicketPriority::from($request->string('priority')->value());
+
+        $ticket->update(['priority' => $newPriority]);
+
+        $this->eventNotifier->priorityChanged($ticket, $oldPriority, $newPriority);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Prioritas tiket diperbarui.')]);
 
@@ -369,10 +382,29 @@ class TicketController extends Controller
         /** @var array<int, int|string> $personnelIds */
         $personnelIds = $request->validated('personnel_ids');
 
+        $previouslyAssigned = $ticket->assignments()
+            ->whereNull('unassigned_at')
+            ->pluck('it_personnel_id')
+            ->all();
+
         $this->assignmentManager->sync(
             $ticket,
             array_map(fn (int|string $id): int => (int) $id, $personnelIds),
         );
+
+        $newPersonnelNames = ItPersonnel::query()
+            ->whereIn(
+                'id',
+                $ticket->assignments()
+                    ->whereNull('unassigned_at')
+                    ->whereNotIn('it_personnel_id', $previouslyAssigned)
+                    ->pluck('it_personnel_id'),
+            )
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+
+        $this->eventNotifier->assigned($ticket, $newPersonnelNames);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Penugasan personel diperbarui.')]);
 
@@ -407,6 +439,8 @@ class TicketController extends Controller
             $request->string('resolution_notes')->trim()->value(),
             $request->user(),
         );
+
+        $this->eventNotifier->resolved($ticket);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket ditandai selesai.')]);
 

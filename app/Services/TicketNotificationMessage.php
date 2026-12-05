@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\TicketPriority;
 use App\Models\Ticket;
 
 class TicketNotificationMessage
@@ -23,6 +24,62 @@ class TicketNotificationMessage
             'Lokasi: '.e($ticket->location->name ?? '-'),
             'Waktu: '.e($ticket->created_at?->format('d/m/Y H:i') ?? '-'),
             'Tautan: '.e($url),
+        ]);
+    }
+
+    /**
+     * Build the Telegram message for a priority change.
+     */
+    public function forPriorityChanged(Ticket $ticket, ?TicketPriority $oldPriority, TicketPriority $newPriority): string
+    {
+        return implode("\n", [
+            '<b>Prioritas Tiket Diperbarui</b>',
+            'Nomor: '.e($ticket->ticket_number),
+            'Judul: '.e($ticket->title),
+            'Prioritas: '.e($oldPriority?->label() ?? '-').' → '.e($newPriority->label()),
+            'Tautan: '.e(route('admin.tickets.show', $ticket)),
+        ]);
+    }
+
+    /**
+     * Build the Telegram message for a new assignment.
+     *
+     * @param  array<int, string>  $personnelNames
+     */
+    public function forAssignment(Ticket $ticket, array $personnelNames): string
+    {
+        return implode("\n", [
+            '<b>Tiket Ditugaskan</b>',
+            'Nomor: '.e($ticket->ticket_number),
+            'Judul: '.e($ticket->title),
+            'Personel: '.e(implode(', ', $personnelNames)),
+            'Tautan: '.e(route('admin.tickets.show', $ticket)),
+        ]);
+    }
+
+    /**
+     * Build the Telegram message for a resolved ticket.
+     */
+    public function forResolved(Ticket $ticket): string
+    {
+        return implode("\n", [
+            '<b>Tiket Diselesaikan</b>',
+            'Nomor: '.e($ticket->ticket_number),
+            'Judul: '.e($ticket->title),
+            'Tautan: '.e(route('admin.tickets.show', $ticket)),
+        ]);
+    }
+
+    /**
+     * Build the Telegram message for a reopened ticket.
+     */
+    public function forReopened(Ticket $ticket): string
+    {
+        return implode("\n", [
+            '<b>Tiket Dibuka Kembali</b>',
+            'Nomor: '.e($ticket->ticket_number),
+            'Judul: '.e($ticket->title),
+            'Tautan: '.e(route('admin.tickets.show', $ticket)),
         ]);
     }
 }
