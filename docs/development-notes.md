@@ -62,6 +62,31 @@ Aksi penting di halaman Admin (status, prioritas, penugasan, penyelesaian)
 memakai konfirmasi sebelum dikirim. Kegagalan jaringan dan error server
 ditampilkan sebagai toast melalui `useFlashToast`.
 
+### 8. Retry notifikasi otomatis dan monitor Admin
+
+Pengiriman ulang notifikasi gagal dijadwalkan setiap jam melalui
+`tickets:retry-notifications`. Command hanya mencoba ulang log berumur maksimal
+7 hari secara default (opsi `--days`, `0` = semua umur) agar kegagalan
+konfigurasi lama tidak diulang tanpa batas. Halaman Admin `Log Notifikasi`
+menampilkan status `pending`/`sent`/`failed`, pesan error, dan tombol kirim
+ulang per baris, sehingga tim IT dapat memantau tanpa akses terminal.
+
+### 9. Halaman error global
+
+Halaman error 403, 404, 419, 429, 500, dan 503 dibuat sebagai Blade di
+`resources/views/errors` karena error dirender di luar alur Inertia. Satu
+layout bersama (`errors/layout.blade.php`) memakai Tailwind yang sudah
+di-scan melalui `@source '../views'`. Tombol mengarah ke dashboard untuk user
+yang login dan ke halaman masuk untuk tamu.
+
+### 10. Backup database SQLite
+
+`backup:database` membuat snapshot konsisten dengan `VACUUM INTO` ke
+`storage/app/backups`, lalu membatasi jumlah snapshot terbaru melalui
+`--keep` (default 7). `VACUUM` tidak dapat berjalan di dalam transaksi, karena
+itu test memakai koneksi SQLite file terpisah, bukan `:memory:` milik suite.
+Prosedur restore didokumentasikan di README.
+
 ## Asumsi
 
 - Satu akun Admin bersama; tidak ada identitas login individual untuk personel
@@ -93,19 +118,22 @@ Sudah tersedia dan diuji:
 - Notifikasi Telegram saat tiket baru dibuat, dengan pesan tersimpan di
   `notification_logs` dan tautan ke detail Admin.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
+- Retry notifikasi gagal otomatis setiap jam dan halaman Admin Log Notifikasi.
+- Backup database SQLite dengan rotasi snapshot dan panduan restore.
+- Halaman error global 403/404/419/429/500/503.
 - Konfirmasi aksi penting dan toast kegagalan jaringan/server.
 - Antarmuka tiket dan autentikasi berbahasa Indonesia.
 - Pengujian: role, kepemilikan tiket, filter admin, seeder, nomor tiket,
   pembuatan tiket, detail User vs Admin, kebocoran data internal, siklus status
   penuh, penugasan, aktivitas, penyelesaian, penutupan otomatis, kegagalan
-  Telegram, retry, dan manajemen master data/user.
+  Telegram, retry, backup, halaman error, monitor notifikasi, dan manajemen
+  master data/user.
 
 Belum diimplementasikan (tahap berikutnya):
 
-- Langkah manual Telegram (BotFather, grup nyata, verifikasi `chat_id`).
 - Notifikasi Telegram lanjutan (prioritas High/Critical, penugasan, Resolved,
   Reopened).
-- Deployment production, MySQL, backup/restore, dan pengujian server.
+- Deployment production, MySQL, dan pengujian server.
 
 ## Perintah Penting
 
@@ -119,4 +147,5 @@ npm run build
 php artisan queue:work
 php artisan tickets:retry-notifications
 php artisan tickets:close-resolved
+php artisan backup:database
 ```

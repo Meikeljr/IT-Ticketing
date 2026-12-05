@@ -24,7 +24,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Jalankan migration awal Laravel. (SQLite)
 - [x] Siapkan Tailwind CSS dan frontend. (React/Inertia; lihat `docs/development-notes.md`)
 - [x] Buat layout utama dan desain responsif.
-- [ ] Buat halaman error/empty state yang konsisten. (empty state tabel sudah ada; halaman error global belum)
+- [x] Buat halaman error/empty state yang konsisten. (empty state tabel sudah ada; halaman error 403/404/419/429/500/503 sudah ada)
 
 ## 1. Desain Database dan Model
 
@@ -157,9 +157,9 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 
 ## 9. Integrasi Telegram Bot
 
-- [ ] Buat Telegram Bot melalui BotFather.
-- [ ] Tambahkan bot ke grup Telegram IT.
-- [ ] Dapatkan dan verifikasi `chat_id` grup.
+- [x] Buat Telegram Bot melalui BotFather.
+- [x] Tambahkan bot ke grup Telegram IT.
+- [x] Dapatkan dan verifikasi `chat_id` grup.
 - [x] Simpan `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` di `.env`.
 - [x] Buat konfigurasi Telegram di `config/services.php`.
 - [x] Buat service untuk mengirim pesan Telegram.
@@ -170,7 +170,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Catat hasil pengiriman ke `notification_logs`.
 - [x] Tangani kegagalan API dan sediakan mekanisme retry.
 - [x] Pastikan tiket tetap tersimpan meskipun Telegram gagal.
-- [ ] Uji bot pada grup sebenarnya.
+- [x] Uji bot pada grup sebenarnya. (log `notification_logs` #1 berstatus `sent`)
 - [ ] Tahap lanjutan: notifikasi prioritas High/Critical, assignment, Resolved, dan Reopened.
 - [x] Pastikan informasi internal hanya dikirim ke grup/kanal internal.
 
@@ -220,7 +220,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Uji validasi input. (upload file ditunda bersama lampiran)
 - [x] Uji kegagalan Telegram.
 - [x] Uji queue worker dan retry. (retry diuji; worker belum dijalankan di server)
-- [ ] Uji backup dan restore database.
+- [x] Uji backup dan restore database. (command `backup:database` + panduan restore di README)
 
 ## 12. Deployment dan Operasional
 

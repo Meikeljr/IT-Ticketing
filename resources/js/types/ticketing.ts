@@ -87,6 +87,21 @@ export type TicketTotals = {
     active: number;
 };
 
+export type NotificationLogItem = {
+    id: number;
+    ticket_id: number | null;
+    ticket_number: string | null;
+    ticket_title: string | null;
+    channel: string;
+    event_type: string;
+    destination: string | null;
+    status: string;
+    status_label: string;
+    response: string | null;
+    sent_at: string | null;
+    created_at: string | null;
+};
+
 export type ManagedUser = {
     id: number;
     name: string;

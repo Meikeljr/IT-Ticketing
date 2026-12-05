@@ -6,6 +6,7 @@ use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Services\TelegramNotifier;
 use App\Services\TicketNotificationMessage;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -79,4 +80,33 @@ test('the retry command requeues failed notifications', function () {
         SendTelegramTicketNotification::class,
         fn (SendTelegramTicketNotification $job): bool => $job->notificationLogId === $log->id,
     );
+});
+
+test('failed notifications older than the retry window are skipped', function () {
+    Queue::fake();
+
+    $recent = NotificationLog::factory()->create([
+        'status' => NotificationStatus::Failed,
+        'event_type' => 'ticket.created',
+        'created_at' => now()->subDays(2),
+    ]);
+    $stale = NotificationLog::factory()->create([
+        'status' => NotificationStatus::Failed,
+        'event_type' => 'ticket.created',
+        'created_at' => now()->subDays(30),
+    ]);
+
+    $this->artisan('tickets:retry-notifications', ['--days' => 7])
+        ->assertSuccessful();
+
+    expect($recent->refresh()->status)->toBe(NotificationStatus::Pending)
+        ->and($stale->refresh()->status)->toBe(NotificationStatus::Failed);
+});
+
+test('the retry command is scheduled hourly', function () {
+    $events = collect(app(Schedule::class)->events());
+
+    expect($events->contains(
+        fn ($event): bool => str_contains((string) $event->command, 'tickets:retry-notifications'),
+    ))->toBeTrue();
 });

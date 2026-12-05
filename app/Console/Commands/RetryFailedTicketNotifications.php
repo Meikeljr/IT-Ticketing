@@ -14,7 +14,9 @@ class RetryFailedTicketNotifications extends Command
      *
      * @var string
      */
-    protected $signature = 'tickets:retry-notifications {--limit=50 : Maximum number of logs to retry}';
+    protected $signature = 'tickets:retry-notifications
+        {--limit=50 : Maximum number of logs to retry}
+        {--days=7 : Only retry notifications created within the last N days (0 retries every age)}';
 
     /**
      * The console command description.
@@ -28,11 +30,17 @@ class RetryFailedTicketNotifications extends Command
      */
     public function handle(): int
     {
+        $days = (int) $this->option('days');
+
         $logs = NotificationLog::query()
             ->where('channel', 'telegram')
             ->where('event_type', 'ticket.created')
             ->where('status', NotificationStatus::Failed)
             ->whereNotNull('ticket_id')
+            ->when(
+                $days > 0,
+                fn ($query) => $query->where('created_at', '>=', now()->subDays($days)),
+            )
             ->orderBy('id')
             ->limit((int) $this->option('limit'))
             ->get();

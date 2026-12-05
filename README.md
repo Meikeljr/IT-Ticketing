@@ -101,6 +101,43 @@ menggagalkan penyimpanan tiket. Coba ulang notifikasi gagal dengan:
 php artisan tickets:retry-notifications
 ```
 
+Retry juga dijadwalkan otomatis setiap jam melalui `routes/console.php`.
+Secara default hanya notifikasi yang berumur maksimal 7 hari yang dicoba ulang;
+atur dengan `--days` (nilai `0` mencoba semua umur):
+
+```bash
+php artisan tickets:retry-notifications --days=3 --limit=25
+```
+
+Riwayat pengiriman dan tombol kirim ulang tersedia di halaman Admin
+**Log Notifikasi** (`/admin/notifications`).
+
+## Backup dan Restore Database
+
+SQLite dibackup secara konsisten memakai `VACUUM INTO` (aman meski aplikasi
+sedang berjalan). Snapshot disimpan di `storage/app/backups`:
+
+```bash
+php artisan backup:database
+```
+
+Opsi yang tersedia:
+
+```bash
+php artisan backup:database --keep=7 --path=/path/backup
+```
+
+`--keep` membatasi jumlah snapshot terbaru yang disimpan (default 7, `0` =
+simpan semua). Untuk memulihkan, hentikan aplikasi dan worker, lalu ganti file
+database aktif dengan snapshot:
+
+```bash
+php artisan down
+cp storage/app/backups/ticketing-YYYYmmdd-HHmmss.sqlite database/database.sqlite
+php artisan up
+php artisan migrate:status
+```
+
 ## Penutupan Tiket Otomatis
 
 Tiket berstatus `Resolved` ditutup otomatis setelah 7 hari. Ubah grace period

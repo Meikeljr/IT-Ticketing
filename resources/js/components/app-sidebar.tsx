@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Database, LayoutGrid, Ticket, Users } from 'lucide-react';
+import { Bell, Database, LayoutGrid, Ticket, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as adminMasterDataIndex } from '@/routes/admin/master-data';
+import { index as adminNotificationsIndex } from '@/routes/admin/notifications';
 import { index as adminTicketsIndex } from '@/routes/admin/tickets';
 import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as ticketsIndex } from '@/routes/tickets';
@@ -39,6 +40,11 @@ export function AppSidebar() {
                       title: 'Master Data',
                       href: adminMasterDataIndex(),
                       icon: Database,
+                  },
+                  {
+                      title: 'Log Notifikasi',
+                      href: adminNotificationsIndex(),
+                      icon: Bell,
                   },
                   {
                       title: 'Kelola User',

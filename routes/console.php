@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('tickets:close-resolved')->daily();
+Schedule::command('tickets:retry-notifications')->hourly();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\MasterDataController;
+use App\Http\Controllers\Admin\NotificationLogController as AdminNotificationLogController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\DashboardController;
@@ -29,6 +30,9 @@ Route::middleware(['auth', 'active', 'role:admin'])
         Route::put('tickets/{ticket}/assignments', [AdminTicketController::class, 'syncAssignments'])->name('tickets.assignments');
         Route::post('tickets/{ticket}/activities', [AdminTicketController::class, 'storeActivity'])->name('tickets.activities');
         Route::post('tickets/{ticket}/resolve', [AdminTicketController::class, 'resolve'])->name('tickets.resolve');
+
+        Route::get('notifications', [AdminNotificationLogController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/{notificationLog}/retry', [AdminNotificationLogController::class, 'retry'])->name('notifications.retry');
 
         Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
