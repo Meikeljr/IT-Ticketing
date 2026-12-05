@@ -100,6 +100,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Tampilkan ringkasan jumlah tiket berdasarkan status.
 - [x] Buat daftar seluruh tiket.
 - [x] Buat halaman detail tiket Admin.
+- [x] Buat input tiket manual oleh Admin untuk laporan langsung ke IT. (atas nama user terpilih, prioritas opsional, tanpa notifikasi Telegram)
 - [x] Tambahkan pencarian nomor tiket/judul.
 - [x] Tambahkan filter status.
 - [x] Tambahkan filter prioritas.

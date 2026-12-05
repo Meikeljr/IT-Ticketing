@@ -138,6 +138,14 @@ php artisan up
 php artisan migrate:status
 ```
 
+## Input Tiket oleh Admin
+
+Jika user melapor langsung ke tim IT (tanpa melalui web), Admin dapat mencatat
+tiket dari menu **Semua Tiket → Buat Tiket (laporan langsung)** di
+`/admin/tickets/create`. Admin memilih user pemilik tiket agar laporan muncul
+di halaman "Tiket Saya" milik user tersebut. Prioritas boleh diisi saat itu
+atau dikosongkan. Tiket yang diinput Admin tidak mengirim notifikasi Telegram.
+
 ## Penutupan Tiket Otomatis
 
 Tiket berstatus `Resolved` ditutup otomatis setelah 7 hari. Ubah grace period

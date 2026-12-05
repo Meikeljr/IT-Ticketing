@@ -24,6 +24,8 @@ Route::middleware(['auth', 'active', 'role:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
+        Route::get('tickets/create', [AdminTicketController::class, 'create'])->name('tickets.create');
+        Route::post('tickets', [AdminTicketController::class, 'store'])->name('tickets.store');
         Route::get('tickets/{ticket}', [AdminTicketController::class, 'show'])->name('tickets.show');
         Route::patch('tickets/{ticket}/status', [AdminTicketController::class, 'updateStatus'])->name('tickets.status');
         Route::patch('tickets/{ticket}/priority', [AdminTicketController::class, 'updatePriority'])->name('tickets.priority');

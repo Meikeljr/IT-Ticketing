@@ -87,6 +87,18 @@ yang login dan ke halaman masuk untuk tamu.
 itu test memakai koneksi SQLite file terpisah, bukan `:memory:` milik suite.
 Prosedur restore didokumentasikan di README.
 
+### 11. Input tiket manual oleh Admin
+
+Laporan yang disampaikan langsung ke tim IT dicatat melalui
+`admin/tickets/create`. Admin memilih user pemilik tiket, sehingga `created_by`
+tetap diisi user tersebut dan tiket muncul di halaman "Tiket Saya" miliknya.
+Prioritas boleh langsung diisi atau dikosongkan. Input admin **tidak**
+mengirim notifikasi Telegram karena Admin sendiri yang mencatat, sehingga
+`notification_logs` tidak dibuat. Logika transaksi (nomor tiket, riwayat,
+aktivitas, log notifikasi opsional) dipusatkan di `App\Services\TicketCreator`
+dan dipakai bersama oleh jalur User dan Admin. Aktivitas publik mencatat nama
+Admin yang mencatat laporan.
+
 ## Asumsi
 
 - Satu akun Admin bersama; tidak ada identitas login individual untuk personel
@@ -113,6 +125,7 @@ Sudah tersedia dan diuji:
   riwayat status) dan detail internal Admin.
 - Aksi Admin: ubah prioritas, transisi status tervalidasi, sinkronisasi
   penugasan personel, aktivitas internal/publik, dan penyelesaian tiket.
+- Input tiket manual oleh Admin atas nama user untuk laporan langsung ke IT.
 - CRUD master data (departemen, lokasi, kategori, personel IT) dan manajemen
   akun User dengan aktivasi/nonaktif.
 - Notifikasi Telegram saat tiket baru dibuat, dengan pesan tersimpan di
@@ -126,8 +139,8 @@ Sudah tersedia dan diuji:
 - Pengujian: role, kepemilikan tiket, filter admin, seeder, nomor tiket,
   pembuatan tiket, detail User vs Admin, kebocoran data internal, siklus status
   penuh, penugasan, aktivitas, penyelesaian, penutupan otomatis, kegagalan
-  Telegram, retry, backup, halaman error, monitor notifikasi, dan manajemen
-  master data/user.
+  Telegram, retry, backup, halaman error, monitor notifikasi, input tiket oleh
+  Admin, dan manajemen master data/user.
 
 Belum diimplementasikan (tahap berikutnya):
 

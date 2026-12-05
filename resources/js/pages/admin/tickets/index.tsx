@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDateTime } from '@/lib/utils';
 import {
+    create as adminTicketsCreate,
     index as adminTicketsIndex,
     show as adminTicketShow,
 } from '@/routes/admin/tickets';
@@ -89,10 +90,17 @@ export default function AdminTicketsIndex({
             <Head title="Semua Tiket" />
 
             <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Semua Tiket"
-                    description="Seluruh tiket yang dilaporkan ke tim IT."
-                />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <Heading
+                        title="Semua Tiket"
+                        description="Seluruh tiket yang dilaporkan ke tim IT."
+                    />
+                    <Button asChild>
+                        <Link href={adminTicketsCreate()}>
+                            Buat Tiket (laporan langsung)
+                        </Link>
+                    </Button>
+                </div>
 
                 <form
                     onSubmit={submit}

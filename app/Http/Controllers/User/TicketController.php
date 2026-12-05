@@ -2,36 +2,25 @@
 
 namespace App\Http\Controllers\User;
 
-use App\Enums\ActivityVisibility;
-use App\Enums\NotificationStatus;
 use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTicketRequest;
 use App\Jobs\SendTelegramTicketNotification;
 use App\Models\Category;
 use App\Models\Location;
-use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketResolution;
 use App\Models\TicketStatusHistory;
-use App\Services\TicketNotificationMessage;
-use App\Services\TicketNumberGenerator;
+use App\Services\TicketCreator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class TicketController extends Controller
 {
-    public function __construct(
-        private readonly TicketNumberGenerator $ticketNumbers,
-        private readonly TicketNotificationMessage $notificationMessages,
-    ) {}
-
     /**
      * Display the tickets owned by the authenticated user.
      *
@@ -80,52 +69,25 @@ class TicketController extends Controller
     /**
      * Store a newly created ticket for the authenticated user.
      */
-    public function store(StoreTicketRequest $request): RedirectResponse
+    public function store(StoreTicketRequest $request, TicketCreator $ticketCreator): RedirectResponse
     {
-        [$ticket, $notificationLog] = DB::transaction(function () use ($request): array {
-            $description = $request->string('description')->trim()->value();
+        [$ticket, $notificationLog] = $ticketCreator->create(
+            owner: $request->user(),
+            actor: $request->user(),
+            categoryId: $request->integer('category_id'),
+            locationId: $request->filled('location_id')
+                ? $request->integer('location_id')
+                : null,
+            description: $request->string('description')->trim()->value(),
+            assetInformation: $request->filled('asset_information')
+                ? $request->string('asset_information')->trim()->value()
+                : null,
+            activityNote: 'Tiket dibuat oleh pelapor.',
+        );
 
-            $ticket = Ticket::query()->create([
-                'ticket_number' => $this->ticketNumbers->next(),
-                'created_by' => $request->user()->id,
-                'category_id' => $request->integer('category_id'),
-                'location_id' => $request->filled('location_id') ? $request->integer('location_id') : null,
-                'title' => Str::of($description)->squish()->limit(120)->value(),
-                'description' => $description,
-                'asset_information' => $request->filled('asset_information')
-                    ? $request->string('asset_information')->trim()->value()
-                    : null,
-                'priority' => null,
-                'status' => TicketStatus::Open,
-            ]);
-
-            $ticket->statusHistories()->create([
-                'old_status' => null,
-                'new_status' => TicketStatus::Open->value,
-                'changed_by' => $request->user()->id,
-                'note' => null,
-            ]);
-
-            $ticket->activities()->create([
-                'it_personnel_id' => null,
-                'activity_type' => 'created',
-                'visibility' => ActivityVisibility::Public,
-                'description' => 'Tiket dibuat oleh pelapor.',
-            ]);
-
-            $notificationLog = NotificationLog::query()->create([
-                'ticket_id' => $ticket->id,
-                'channel' => 'telegram',
-                'event_type' => 'ticket.created',
-                'destination' => config('services.telegram.chat_id'),
-                'message' => $this->notificationMessages->forNewTicket($ticket),
-                'status' => NotificationStatus::Pending,
-            ]);
-
-            return [$ticket, $notificationLog];
-        });
-
-        SendTelegramTicketNotification::dispatch($notificationLog->id);
+        if ($notificationLog !== null) {
+            SendTelegramTicketNotification::dispatch($notificationLog->id);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket berhasil dibuat.')]);
 

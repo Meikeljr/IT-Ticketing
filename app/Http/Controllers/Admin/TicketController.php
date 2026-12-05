@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\ActivityVisibility;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ResolveTicketRequest;
+use App\Http\Requests\StoreAdminTicketRequest;
 use App\Http\Requests\StoreTicketActivityRequest;
 use App\Http\Requests\SyncTicketAssignmentsRequest;
 use App\Http\Requests\UpdateTicketPriorityRequest;
@@ -19,7 +21,9 @@ use App\Models\TicketActivity;
 use App\Models\TicketAssignment;
 use App\Models\TicketResolution;
 use App\Models\TicketStatusHistory;
+use App\Models\User;
 use App\Services\TicketAssignmentManager;
+use App\Services\TicketCreator;
 use App\Services\TicketResolver;
 use App\Services\TicketStatusUpdater;
 use Illuminate\Http\RedirectResponse;
@@ -142,6 +146,64 @@ class TicketController extends Controller
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
             'locations' => Location::query()->orderBy('name')->get(['id', 'name']),
         ]);
+    }
+
+    /**
+     * Show the form for creating a ticket on behalf of a user.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('admin/tickets/create', [
+            'categories' => Category::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'locations' => Location::query()
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'users' => User::query()
+                ->where('role', UserRole::User)
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'email']),
+            'priorities' => array_map(
+                fn (TicketPriority $priority): array => [
+                    'value' => $priority->value,
+                    'label' => $priority->label(),
+                ],
+                TicketPriority::cases(),
+            ),
+        ]);
+    }
+
+    /**
+     * Store a ticket entered by the IT team for a user who reported directly.
+     */
+    public function store(StoreAdminTicketRequest $request, TicketCreator $ticketCreator): RedirectResponse
+    {
+        $owner = User::query()->findOrFail($request->integer('user_id'));
+
+        [$ticket] = $ticketCreator->create(
+            owner: $owner,
+            actor: $request->user(),
+            categoryId: $request->integer('category_id'),
+            locationId: $request->filled('location_id')
+                ? $request->integer('location_id')
+                : null,
+            description: $request->string('description')->trim()->value(),
+            assetInformation: $request->filled('asset_information')
+                ? $request->string('asset_information')->trim()->value()
+                : null,
+            priority: $request->filled('priority')
+                ? TicketPriority::from($request->string('priority')->value())
+                : null,
+            activityNote: 'Tiket dicatat oleh '.$request->user()->name.' atas laporan langsung ke tim IT.',
+            notify: false,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket berhasil dibuat.')]);
+
+        return to_route('admin.tickets.show', $ticket);
     }
 
     /**
