@@ -112,6 +112,8 @@ class TicketController extends Controller
 
         $ticket->load(['category:id,name', 'location:id,name']);
 
+        $rating = $ticket->rating()->first(['id', 'rating', 'comment', 'created_at']);
+
         return Inertia::render('user/tickets/show', [
             'ticket' => [
                 'id' => $ticket->id,
@@ -173,6 +175,17 @@ class TicketController extends Controller
                     'created_at' => $attachment->created_at?->toIso8601String(),
                 ])
                 ->all(),
+            'rating' => $rating === null
+                ? null
+                : [
+                    'id' => $rating->id,
+                    'rating' => $rating->rating,
+                    'comment' => $rating->comment,
+                    'created_at' => $rating->created_at?->toIso8601String(),
+                ],
+            'canRate' => $ticket->created_by === request()->user()?->id
+                && $rating === null
+                && in_array($ticket->status, [TicketStatus::Resolved, TicketStatus::Closed], true),
         ]);
     }
 }

@@ -245,7 +245,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 ## 13. Fitur Pengembangan Berikutnya
 
 - [x] Lampiran gambar/dokumen pada laporan. (disimpan privat; unduhan melalui otorisasi tiket)
-- [ ] Konfirmasi atau rating penyelesaian oleh User.
+- [x] Konfirmasi atau rating penyelesaian oleh User. (rating 1–5 + komentar, satu kali per tiket)
 - [ ] SLA berdasarkan kategori/prioritas.
 - [ ] Pengingat tiket yang terlalu lama terbuka.
 - [ ] Dashboard statistik bulanan.

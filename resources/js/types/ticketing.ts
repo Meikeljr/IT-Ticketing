@@ -96,6 +96,14 @@ export type TicketAttachmentItem = {
     created_at: string | null;
 };
 
+export type TicketRatingItem = {
+    id: number;
+    rating: number;
+    comment: string | null;
+    user_name?: string | null;
+    created_at: string | null;
+};
+
 export type NotificationLogItem = {
     id: number;
     ticket_id: number | null;

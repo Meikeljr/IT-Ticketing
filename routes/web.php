@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\User\TicketController as UserTicketController;
+use App\Http\Controllers\User\TicketRatingController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -18,6 +19,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('tickets/create', [UserTicketController::class, 'create'])->name('tickets.create');
     Route::post('tickets', [UserTicketController::class, 'store'])->name('tickets.store');
     Route::get('tickets/{ticket}', [UserTicketController::class, 'show'])->name('tickets.show');
+    Route::post('tickets/{ticket}/rating', [TicketRatingController::class, 'store'])->name('tickets.rating.store');
     Route::get('tickets/{ticket}/attachments/{attachment}', [TicketAttachmentController::class, 'download'])
         ->name('tickets.attachments.download');
 });

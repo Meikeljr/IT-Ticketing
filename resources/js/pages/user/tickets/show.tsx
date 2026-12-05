@@ -1,14 +1,19 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime, formatFileSize } from '@/lib/utils';
 import { index as ticketsIndex } from '@/routes/tickets';
+import ticketRating from '@/routes/tickets/rating';
 import type {
     TicketActivityItem,
     TicketAttachmentItem,
     TicketDetail,
+    TicketRatingItem,
     TicketResolutionItem,
     TicketStatusHistoryItem,
 } from '@/types';
@@ -19,6 +24,8 @@ type Props = {
     resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
     attachments: TicketAttachmentItem[];
+    rating: TicketRatingItem | null;
+    canRate: boolean;
 };
 
 export default function UserTicketShow({
@@ -27,6 +34,8 @@ export default function UserTicketShow({
     resolutions,
     statusHistories,
     attachments,
+    rating,
+    canRate,
 }: Props) {
     return (
         <>
@@ -218,6 +227,98 @@ export default function UserTicketShow({
                         )}
                     </CardContent>
                 </Card>
+
+                {canRate && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Nilai Penyelesaian</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Form
+                                {...ticketRating.store.form(ticket.id)}
+                                className="space-y-4"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <p className="text-sm text-muted-foreground">
+                                            Seberapa puas Anda dengan
+                                            penanganan tiket ini?
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {[1, 2, 3, 4, 5].map((value) => (
+                                                <label
+                                                    key={value}
+                                                    className="cursor-pointer"
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        name="rating"
+                                                        value={value}
+                                                        required
+                                                        className="peer sr-only"
+                                                    />
+                                                    <span className="flex h-10 w-10 items-center justify-center rounded-full border text-sm font-medium peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
+                                                        {value}
+                                                    </span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                        <InputError message={errors.rating} />
+
+                                        <div className="grid gap-2">
+                                            <label
+                                                htmlFor="comment"
+                                                className="text-sm font-medium"
+                                            >
+                                                Komentar (opsional)
+                                            </label>
+                                            <textarea
+                                                id="comment"
+                                                name="comment"
+                                                maxLength={1000}
+                                                rows={3}
+                                                placeholder="Ceritakan pengalaman Anda."
+                                                className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                            />
+                                            <InputError
+                                                message={errors.comment}
+                                            />
+                                        </div>
+
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {processing && <Spinner />}
+                                            Kirim Penilaian
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {rating && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Penilaian Anda</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <p className="text-sm font-medium">
+                                {rating.rating} dari 5
+                            </p>
+                            {rating.comment && (
+                                <p className="text-sm text-muted-foreground">
+                                    {rating.comment}
+                                </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                                Dinilai pada {formatDateTime(rating.created_at)}
+                            </p>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </>
     );

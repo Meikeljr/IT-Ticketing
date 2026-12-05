@@ -156,6 +156,12 @@ ZIP. Berkas disimpan privat di `storage/app/private/ticket-attachments` dan
 hanya dapat diunduh oleh pemilik tiket atau Admin melalui tautan pada halaman
 detail tiket.
 
+## Rating Penyelesaian
+
+Setelah tiket `Resolved` atau `Closed`, pemilik tiket dapat memberi rating 1–5
+dan komentar opsional pada halaman detail tiket. Rating hanya dapat dikirim
+sekali dan hasilnya terlihat oleh Admin pada detail tiket internal.
+
 ## Penutupan Tiket Otomatis
 
 Tiket berstatus `Resolved` ditutup otomatis setelah 7 hari. Ubah grace period
@@ -194,7 +200,7 @@ app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
 app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
 app/Services/               TicketCreator, TicketEventNotifier, TelegramNotifier
 app/Jobs/                   SendTelegramTicketNotification
-database/migrations/        Skema 12 tabel ticketing
+database/migrations/        Skema 13 tabel ticketing
 database/seeders/           Admin, personel IT, master data
 resources/js/pages/         Halaman admin/ dan user/
 tests/Feature/Ticketing/    Pengujian fondasi ticketing

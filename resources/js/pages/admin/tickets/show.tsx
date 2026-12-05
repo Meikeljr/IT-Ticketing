@@ -24,6 +24,7 @@ import type {
     TicketChoice,
     TicketDetail,
     TicketOption,
+    TicketRatingItem,
     TicketResolutionItem,
     TicketStatusHistoryItem,
 } from '@/types';
@@ -42,6 +43,7 @@ type Props = {
     resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
     attachments: TicketAttachmentItem[];
+    rating: TicketRatingItem | null;
 };
 
 export default function AdminTicketShow({
@@ -58,6 +60,7 @@ export default function AdminTicketShow({
     resolutions,
     statusHistories,
     attachments,
+    rating,
 }: Props) {
     return (
         <>
@@ -734,6 +737,30 @@ export default function AdminTicketShow({
                         )}
                     </CardContent>
                 </Card>
+
+                {rating && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Penilaian User</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            <p className="text-sm font-medium">
+                                {rating.rating} dari 5
+                                {rating.user_name
+                                    ? ` · ${rating.user_name}`
+                                    : ''}
+                            </p>
+                            {rating.comment && (
+                                <p className="text-sm text-muted-foreground">
+                                    {rating.comment}
+                                </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                                Dinilai pada {formatDateTime(rating.created_at)}
+                            </p>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </>
     );

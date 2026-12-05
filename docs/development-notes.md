@@ -112,6 +112,14 @@ Penyimpanan berkas dilakukan setelah transaksi tiket berhasil, melalui
 aturan yang sama. Metadata (nama asli, MIME, ukuran, pengunggah) dicatat pada
 tabel `ticket_attachments`.
 
+### 13. Rating penyelesaian oleh User
+
+Setelah tiket berstatus `Resolved` atau `Closed`, pemilik tiket dapat memberi
+rating 1–5 beserta komentar opsional pada halaman detail tiket. Rating disimpan
+satu kali per tiket di `ticket_ratings` dan hanya pemilik tiket yang boleh
+mengirimkannya; Admin dapat melihat hasilnya pada halaman detail internal.
+Form rating tidak muncul lagi setelah tiket dinilai.
+
 ## Asumsi
 
 - Satu akun Admin bersama; tidak ada identitas login individual untuk personel
@@ -125,7 +133,7 @@ tabel `ticket_attachments`.
 
 Sudah tersedia dan diuji:
 
-- Skema 12 tabel ticketing + relasi + seeder.
+- Skema 13 tabel ticketing + relasi + seeder.
 - Login/logout, role Admin/User, middleware role dan status aktif.
 - Policy kepemilikan tiket dan pembatasan aksi internal.
 - Dashboard Admin dan User dengan ringkasan status.
@@ -144,6 +152,7 @@ Sudah tersedia dan diuji:
   penugasan personel baru, tiket diselesaikan, dan tiket dibuka kembali;
   pesan tersimpan di `notification_logs` dan tautan mengarah ke detail Admin.
 - Lampiran tiket privat dengan unduhan terotorisasi dan batas jumlah/ukuran.
+- Rating penyelesaian 1–5 beserta komentar dari pemilik tiket.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
 - Retry notifikasi gagal otomatis setiap jam dan halaman Admin Log Notifikasi.
 - Backup database SQLite dengan rotasi snapshot dan panduan restore.
@@ -158,8 +167,7 @@ Sudah tersedia dan diuji:
 
 Belum diimplementasikan (tahap berikutnya):
 
-- Rating penyelesaian, SLA, pengingat tiket terlambat, statistik/laporan, dan
-  ekspor.
+- SLA, pengingat tiket terlambat, statistik/laporan, dan ekspor.
 - Deployment production, MySQL, dan pengujian server.
 
 ## Perintah Penting

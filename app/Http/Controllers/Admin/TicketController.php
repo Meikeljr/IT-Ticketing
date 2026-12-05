@@ -231,6 +231,10 @@ class TicketController extends Controller
             'statusHistories.changedBy:id,name',
         ]);
 
+        $rating = $ticket->rating()
+            ->with('user:id,name')
+            ->first(['id', 'ticket_id', 'user_id', 'rating', 'comment', 'created_at']);
+
         return Inertia::render('admin/tickets/show', [
             'ticket' => [
                 'id' => $ticket->id,
@@ -347,6 +351,15 @@ class TicketController extends Controller
                     'created_at' => $attachment->created_at?->toIso8601String(),
                 ])
                 ->all(),
+            'rating' => $rating === null
+                ? null
+                : [
+                    'id' => $rating->id,
+                    'rating' => $rating->rating,
+                    'comment' => $rating->comment,
+                    'user_name' => $rating->user?->name,
+                    'created_at' => $rating->created_at?->toIso8601String(),
+                ],
         ]);
     }
 
