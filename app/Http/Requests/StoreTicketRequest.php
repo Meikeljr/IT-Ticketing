@@ -37,6 +37,12 @@ class StoreTicketRequest extends FormRequest
             ],
             'description' => ['required', 'string', 'max:5000'],
             'asset_information' => ['nullable', 'string', 'max:2000'],
+            'attachments' => ['nullable', 'array', 'max:5'],
+            'attachments.*' => [
+                'file',
+                'max:5120',
+                'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx,txt,zip',
+            ],
         ];
     }
 }

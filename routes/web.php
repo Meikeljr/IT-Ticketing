@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\NotificationLogController as AdminNotificationLog
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\User\TicketController as UserTicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('tickets/create', [UserTicketController::class, 'create'])->name('tickets.create');
     Route::post('tickets', [UserTicketController::class, 'store'])->name('tickets.store');
     Route::get('tickets/{ticket}', [UserTicketController::class, 'show'])->name('tickets.show');
+    Route::get('tickets/{ticket}/attachments/{attachment}', [TicketAttachmentController::class, 'download'])
+        ->name('tickets.attachments.download');
 });
 
 Route::middleware(['auth', 'active', 'role:admin'])

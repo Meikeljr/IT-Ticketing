@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, formatFileSize } from '@/lib/utils';
 import {
     activities as adminTicketActivities,
     assignments as adminTicketAssignments,
@@ -20,6 +20,7 @@ import {
 import type {
     TicketActivityItem,
     TicketAssignmentItem,
+    TicketAttachmentItem,
     TicketChoice,
     TicketDetail,
     TicketOption,
@@ -40,6 +41,7 @@ type Props = {
     visibilities: TicketChoice[];
     resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
+    attachments: TicketAttachmentItem[];
 };
 
 export default function AdminTicketShow({
@@ -55,6 +57,7 @@ export default function AdminTicketShow({
     visibilities,
     resolutions,
     statusHistories,
+    attachments,
 }: Props) {
     return (
         <>
@@ -696,6 +699,38 @@ export default function AdminTicketShow({
                                     </li>
                                 ))}
                             </ol>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Lampiran</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {attachments.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Tidak ada lampiran.
+                            </p>
+                        ) : (
+                            <ul className="space-y-2">
+                                {attachments.map((attachment) => (
+                                    <li
+                                        key={attachment.id}
+                                        className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <a
+                                            href={attachment.url}
+                                            className="font-medium text-primary underline-offset-4 hover:underline"
+                                        >
+                                            {attachment.original_name}
+                                        </a>
+                                        <span className="text-xs text-muted-foreground">
+                                            {formatFileSize(attachment.size)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
                     </CardContent>
                 </Card>

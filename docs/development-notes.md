@@ -99,6 +99,19 @@ aktivitas, log notifikasi opsional) dipusatkan di `App\Services\TicketCreator`
 dan dipakai bersama oleh jalur User dan Admin. Aktivitas publik mencatat nama
 Admin yang mencatat laporan.
 
+### 12. Lampiran tiket
+
+Lampiran disimpan pada disk `local` di bawah
+`storage/app/private/ticket-attachments/{ticket_id}` dan hanya dapat diunduh
+melalui route `tickets.attachments.download`, yang memeriksa `TicketPolicy`
+lebih dulu. User hanya dapat mengunduh lampiran tiket miliknya; Admin dapat
+mengunduh semua. Setiap tiket menerima maksimal 5 berkas berukuran maksimal
+5 MB dengan format JPG/JPEG, PNG, PDF, DOC/DOCX, XLS/XLSX, TXT, atau ZIP.
+Penyimpanan berkas dilakukan setelah transaksi tiket berhasil, melalui
+`TicketCreator`, sehingga baik jalur User maupun input manual Admin memakai
+aturan yang sama. Metadata (nama asli, MIME, ukuran, pengunggah) dicatat pada
+tabel `ticket_attachments`.
+
 ## Asumsi
 
 - Satu akun Admin bersama; tidak ada identitas login individual untuk personel
@@ -106,21 +119,20 @@ Admin yang mencatat laporan.
 - Format nomor tiket mengikuti contoh PRD `IT-2026-000001`.
 - Tiket `Resolved` ditutup otomatis setelah 7 hari, kecuali dikonfigurasi lain
   atau dinonaktifkan; status `Closed` dan `Reopened` tersedia di enum dan skema.
-- Lampiran ditunda ke tahap berikutnya.
 - Tautan Telegram mengarah ke halaman detail tiket Admin.
 
 ## Status Implementasi
 
 Sudah tersedia dan diuji:
 
-- Skema 11 tabel ticketing + relasi + seeder.
+- Skema 12 tabel ticketing + relasi + seeder.
 - Login/logout, role Admin/User, middleware role dan status aktif.
 - Policy kepemilikan tiket dan pembatasan aksi internal.
 - Dashboard Admin dan User dengan ringkasan status.
 - Daftar tiket Admin dengan pencarian serta filter status, prioritas,
   kategori, lokasi, dan rentang tanggal; daftar tiket milik User.
-- Form pembuatan tiket User (kategori, lokasi, deskripsi, informasi aset)
-  dengan validasi server-side dan status awal `Open`.
+- Form pembuatan tiket User (kategori, lokasi, deskripsi, informasi aset,
+  lampiran) dengan validasi server-side dan status awal `Open`.
 - Halaman detail tiket User (aktivitas publik, ringkasan penyelesaian, dan
   riwayat status) dan detail internal Admin.
 - Aksi Admin: ubah prioritas, transisi status tervalidasi, sinkronisasi
@@ -128,8 +140,10 @@ Sudah tersedia dan diuji:
 - Input tiket manual oleh Admin atas nama user untuk laporan langsung ke IT.
 - CRUD master data (departemen, lokasi, kategori, personel IT) dan manajemen
   akun User dengan aktivasi/nonaktif.
-- Notifikasi Telegram saat tiket baru dibuat, dengan pesan tersimpan di
-  `notification_logs` dan tautan ke detail Admin.
+- Notifikasi Telegram saat tiket baru dibuat, prioritas menjadi High/Critical,
+  penugasan personel baru, tiket diselesaikan, dan tiket dibuka kembali;
+  pesan tersimpan di `notification_logs` dan tautan mengarah ke detail Admin.
+- Lampiran tiket privat dengan unduhan terotorisasi dan batas jumlah/ukuran.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
 - Retry notifikasi gagal otomatis setiap jam dan halaman Admin Log Notifikasi.
 - Backup database SQLite dengan rotasi snapshot dan panduan restore.
@@ -137,15 +151,15 @@ Sudah tersedia dan diuji:
 - Konfirmasi aksi penting dan toast kegagalan jaringan/server.
 - Antarmuka tiket dan autentikasi berbahasa Indonesia.
 - Pengujian: role, kepemilikan tiket, filter admin, seeder, nomor tiket,
-  pembuatan tiket, detail User vs Admin, kebocoran data internal, siklus status
-  penuh, penugasan, aktivitas, penyelesaian, penutupan otomatis, kegagalan
-  Telegram, retry, backup, halaman error, monitor notifikasi, input tiket oleh
-  Admin, dan manajemen master data/user.
+  pembuatan tiket, lampiran, detail User vs Admin, kebocoran data internal,
+  siklus status penuh, penugasan, aktivitas, penyelesaian, penutupan otomatis,
+  kegagalan Telegram, notifikasi multi-event, retry, backup, halaman error,
+  monitor notifikasi, input tiket oleh Admin, dan manajemen master data/user.
 
 Belum diimplementasikan (tahap berikutnya):
 
-- Notifikasi Telegram lanjutan (prioritas High/Critical, penugasan, Resolved,
-  Reopened).
+- Rating penyelesaian, SLA, pengingat tiket terlambat, statistik/laporan, dan
+  ekspor.
 - Deployment production, MySQL, dan pengujian server.
 
 ## Perintah Penting

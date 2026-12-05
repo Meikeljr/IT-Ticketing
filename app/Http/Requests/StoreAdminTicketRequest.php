@@ -47,6 +47,12 @@ class StoreAdminTicketRequest extends FormRequest
             'description' => ['required', 'string', 'max:5000'],
             'asset_information' => ['nullable', 'string', 'max:2000'],
             'priority' => ['nullable', Rule::enum(TicketPriority::class)],
+            'attachments' => ['nullable', 'array', 'max:5'],
+            'attachments.*' => [
+                'file',
+                'max:5120',
+                'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx,txt,zip',
+            ],
         ];
     }
 }

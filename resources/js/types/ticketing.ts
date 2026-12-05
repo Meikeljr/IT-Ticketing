@@ -87,6 +87,15 @@ export type TicketTotals = {
     active: number;
 };
 
+export type TicketAttachmentItem = {
+    id: number;
+    original_name: string;
+    mime_type: string;
+    size: number;
+    url: string;
+    created_at: string | null;
+};
+
 export type NotificationLogItem = {
     id: number;
     ticket_id: number | null;

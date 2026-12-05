@@ -19,6 +19,7 @@ use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketAssignment;
+use App\Models\TicketAttachment;
 use App\Models\TicketResolution;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
@@ -29,6 +30,7 @@ use App\Services\TicketResolver;
 use App\Services\TicketStatusUpdater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -185,6 +187,9 @@ class TicketController extends Controller
     {
         $owner = User::query()->findOrFail($request->integer('user_id'));
 
+        /** @var array<int, UploadedFile> $attachments */
+        $attachments = $request->file('attachments', []);
+
         [$ticket] = $ticketCreator->create(
             owner: $owner,
             actor: $request->user(),
@@ -201,6 +206,7 @@ class TicketController extends Controller
                 : null,
             activityNote: 'Tiket dicatat oleh '.$request->user()->name.' atas laporan langsung ke tim IT.',
             notify: false,
+            attachments: $attachments,
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket berhasil dibuat.')]);
@@ -327,6 +333,18 @@ class TicketController extends Controller
                     'changed_by' => $history->changedBy?->name,
                     'note' => $history->note,
                     'created_at' => $history->created_at?->toIso8601String(),
+                ])
+                ->all(),
+            'attachments' => $ticket->attachments()
+                ->orderBy('id')
+                ->get(['id', 'original_name', 'mime_type', 'size', 'created_at'])
+                ->map(fn (TicketAttachment $attachment): array => [
+                    'id' => $attachment->id,
+                    'original_name' => $attachment->original_name,
+                    'mime_type' => $attachment->mime_type,
+                    'size' => $attachment->size,
+                    'url' => route('tickets.attachments.download', [$ticket, $attachment]),
+                    'created_at' => $attachment->created_at?->toIso8601String(),
                 ])
                 ->all(),
         ]);

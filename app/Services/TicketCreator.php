@@ -9,6 +9,7 @@ use App\Enums\TicketStatus;
 use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -20,8 +21,9 @@ class TicketCreator
     ) {}
 
     /**
-     * Create a ticket together with its initial history, activity, and optional notification log.
+     * Create a ticket together with its initial history, activity, optional notification log, and attachments.
      *
+     * @param  array<int, UploadedFile>  $attachments
      * @return array{0: Ticket, 1: NotificationLog|null}
      */
     public function create(
@@ -34,8 +36,9 @@ class TicketCreator
         ?TicketPriority $priority = null,
         ?string $activityNote = null,
         bool $notify = true,
+        array $attachments = [],
     ): array {
-        return DB::transaction(function () use (
+        [$ticket, $notificationLog] = DB::transaction(function () use (
             $owner,
             $actor,
             $categoryId,
@@ -87,5 +90,19 @@ class TicketCreator
 
             return [$ticket, $notificationLog];
         });
+
+        foreach ($attachments as $attachment) {
+            $path = $attachment->store('ticket-attachments/'.$ticket->id, 'local');
+
+            $ticket->attachments()->create([
+                'user_id' => $actor->id,
+                'path' => $path,
+                'original_name' => $attachment->getClientOriginalName(),
+                'mime_type' => $attachment->getClientMimeType(),
+                'size' => $attachment->getSize(),
+            ]);
+        }
+
+        return [$ticket, $notificationLog];
     }
 }

@@ -188,6 +188,26 @@ export default function AdminTicketCreate({
                                 />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="attachments">
+                                    Lampiran (opsional)
+                                </Label>
+                                <input
+                                    id="attachments"
+                                    name="attachments[]"
+                                    type="file"
+                                    multiple
+                                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Maksimal 5 berkas, masing-masing 5 MB. Format:
+                                    JPG, PNG, PDF, DOC/DOCX, XLS/XLSX, TXT, atau
+                                    ZIP.
+                                </p>
+                                <InputError message={errors.attachments} />
+                                <InputError message={errors['attachments.0']} />
+                            </div>
+
                             <div className="flex flex-wrap items-center gap-3">
                                 <Button type="submit" disabled={processing}>
                                     {processing && <Spinner />}

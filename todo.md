@@ -39,7 +39,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat migration `ticket_resolutions`.
 - [x] Buat migration `ticket_status_histories`.
 - [x] Buat migration `notification_logs`.
-- [ ] Buat migration `ticket_attachments` jika lampiran masuk MVP. (ditunda)
+- [x] Buat migration `ticket_attachments`. (maks. 5 berkas per tiket, 5 MB per berkas)
 - [x] Tambahkan foreign key dan index yang diperlukan.
 - [x] Tambahkan unique constraint untuk `ticket_number`.
 - [x] Buat model dan relasi Eloquent.
@@ -172,7 +172,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Tangani kegagalan API dan sediakan mekanisme retry.
 - [x] Pastikan tiket tetap tersimpan meskipun Telegram gagal.
 - [x] Uji bot pada grup sebenarnya. (log `notification_logs` #1 berstatus `sent`)
-- [ ] Tahap lanjutan: notifikasi prioritas High/Critical, assignment, Resolved, dan Reopened.
+- [x] Tahap lanjutan: notifikasi prioritas High/Critical, assignment, Resolved, dan Reopened. (`TicketEventNotifier`)
 - [x] Pastikan informasi internal hanya dikirim ke grup/kanal internal.
 
 ## 10. Antarmuka dan Pengalaman Pengguna
@@ -244,7 +244,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 
 ## 13. Fitur Pengembangan Berikutnya
 
-- [ ] Lampiran gambar/dokumen pada laporan.
+- [x] Lampiran gambar/dokumen pada laporan. (disimpan privat; unduhan melalui otorisasi tiket)
 - [ ] Konfirmasi atau rating penyelesaian oleh User.
 - [ ] SLA berdasarkan kategori/prioritas.
 - [ ] Pengingat tiket yang terlalu lama terbuka.
@@ -252,7 +252,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [ ] Laporan jumlah tiket per kategori/lokasi/status.
 - [ ] Analisis waktu respons dan waktu penyelesaian.
 - [ ] Ekspor laporan ke Excel/PDF.
-- [ ] Riwayat notifikasi yang lebih lengkap.
+- [x] Riwayat notifikasi yang lebih lengkap. (monitor `/admin/notifications`, multi-event, retry per baris)
 
 ---
 

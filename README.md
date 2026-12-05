@@ -88,7 +88,9 @@ TELEGRAM_CHAT_ID=...
 ```
 
 Pengiriman dilakukan oleh job antrean `SendTelegramTicketNotification`.
-Jalankan worker:
+Notifikasi dikirim saat tiket baru dibuat, prioritas berubah menjadi
+High/Critical, personel baru ditugaskan, tiket diselesaikan, dan tiket dibuka
+kembali. Jalankan worker:
 
 ```bash
 php artisan queue:work
@@ -146,6 +148,14 @@ tiket dari menu **Semua Tiket → Buat Tiket (laporan langsung)** di
 di halaman "Tiket Saya" milik user tersebut. Prioritas boleh diisi saat itu
 atau dikosongkan. Tiket yang diinput Admin tidak mengirim notifikasi Telegram.
 
+## Lampiran Tiket
+
+User dan Admin dapat melampirkan maksimal 5 berkas per tiket, masing-masing
+maksimal 5 MB, dengan format JPG/JPEG, PNG, PDF, DOC/DOCX, XLS/XLSX, TXT, atau
+ZIP. Berkas disimpan privat di `storage/app/private/ticket-attachments` dan
+hanya dapat diunduh oleh pemilik tiket atau Admin melalui tautan pada halaman
+detail tiket.
+
 ## Penutupan Tiket Otomatis
 
 Tiket berstatus `Resolved` ditutup otomatis setelah 7 hari. Ubah grace period
@@ -182,9 +192,9 @@ app/Models/                 Model Eloquent dan relasi
 app/Http/Controllers/       Dashboard, Admin\TicketController, User\TicketController
 app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
 app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
-app/Services/               TicketNumberGenerator, TelegramNotifier
+app/Services/               TicketCreator, TicketEventNotifier, TelegramNotifier
 app/Jobs/                   SendTelegramTicketNotification
-database/migrations/        Skema 11 tabel ticketing
+database/migrations/        Skema 12 tabel ticketing
 database/seeders/           Admin, personel IT, master data
 resources/js/pages/         Halaman admin/ dan user/
 tests/Feature/Ticketing/    Pengujian fondasi ticketing

@@ -120,6 +120,14 @@ class Ticket extends Model
     }
 
     /**
+     * @return HasMany<TicketAttachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(TicketAttachment::class);
+    }
+
+    /**
      * @param  Builder<Ticket>  $query
      */
     #[Scope]

@@ -3,10 +3,11 @@ import Heading from '@/components/heading';
 import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, formatFileSize } from '@/lib/utils';
 import { index as ticketsIndex } from '@/routes/tickets';
 import type {
     TicketActivityItem,
+    TicketAttachmentItem,
     TicketDetail,
     TicketResolutionItem,
     TicketStatusHistoryItem,
@@ -17,6 +18,7 @@ type Props = {
     activities: TicketActivityItem[];
     resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
+    attachments: TicketAttachmentItem[];
 };
 
 export default function UserTicketShow({
@@ -24,6 +26,7 @@ export default function UserTicketShow({
     activities,
     resolutions,
     statusHistories,
+    attachments,
 }: Props) {
     return (
         <>
@@ -180,6 +183,38 @@ export default function UserTicketShow({
                                     </li>
                                 ))}
                             </ol>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Lampiran</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {attachments.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Tidak ada lampiran.
+                            </p>
+                        ) : (
+                            <ul className="space-y-2">
+                                {attachments.map((attachment) => (
+                                    <li
+                                        key={attachment.id}
+                                        className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <a
+                                            href={attachment.url}
+                                            className="font-medium text-primary underline-offset-4 hover:underline"
+                                        >
+                                            {attachment.original_name}
+                                        </a>
+                                        <span className="text-xs text-muted-foreground">
+                                            {formatFileSize(attachment.size)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
                     </CardContent>
                 </Card>
