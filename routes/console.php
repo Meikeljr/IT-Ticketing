@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('tickets:close-resolved')->daily();
 Schedule::command('tickets:retry-notifications')->hourly();
+Schedule::command('tickets:send-sla-reminders')->hourly()->withoutOverlapping();

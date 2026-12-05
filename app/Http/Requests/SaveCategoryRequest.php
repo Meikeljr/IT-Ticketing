@@ -32,6 +32,8 @@ class SaveCategoryRequest extends FormRequest
             ],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['sometimes', 'boolean'],
+            'sla_response_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
+            'sla_resolution_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
         ];
     }
 }

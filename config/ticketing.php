@@ -47,4 +47,40 @@ return [
         'resolved_after_days' => (int) env('TICKETING_AUTO_CLOSE_DAYS', 7),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Service Level Targets
+    |--------------------------------------------------------------------------
+    |
+    | Default response and resolution targets in hours per ticket priority.
+    | Categories may override these values with their own columns. Tickets
+    | without a priority use the "fallback" targets.
+    |
+    */
+
+    'sla' => [
+        'priorities' => [
+            'critical' => [
+                'response_hours' => 1,
+                'resolution_hours' => 8,
+            ],
+            'high' => [
+                'response_hours' => 4,
+                'resolution_hours' => 24,
+            ],
+            'medium' => [
+                'response_hours' => 8,
+                'resolution_hours' => 48,
+            ],
+            'low' => [
+                'response_hours' => 24,
+                'resolution_hours' => 72,
+            ],
+        ],
+        'fallback' => [
+            'response_hours' => 8,
+            'resolution_hours' => 48,
+        ],
+    ],
+
 ];

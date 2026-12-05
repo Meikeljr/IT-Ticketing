@@ -26,6 +26,7 @@ import type {
     TicketOption,
     TicketRatingItem,
     TicketResolutionItem,
+    TicketSlaSummary,
     TicketStatusHistoryItem,
 } from '@/types';
 
@@ -44,6 +45,7 @@ type Props = {
     statusHistories: TicketStatusHistoryItem[];
     attachments: TicketAttachmentItem[];
     rating: TicketRatingItem | null;
+    sla: TicketSlaSummary;
 };
 
 export default function AdminTicketShow({
@@ -61,6 +63,7 @@ export default function AdminTicketShow({
     statusHistories,
     attachments,
     rating,
+    sla,
 }: Props) {
     return (
         <>
@@ -111,6 +114,52 @@ export default function AdminTicketShow({
                             label="Ditutup"
                             value={formatDateTime(ticket.closed_at)}
                         />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>SLA</CardTitle>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 sm:grid-cols-2">
+                        <Info
+                            label="Target respons"
+                            value={`${sla.response_hours} jam`}
+                        />
+                        <Info
+                            label="Batas respons"
+                            value={formatDateTime(sla.response_due_at)}
+                        />
+                        <Info
+                            label="Respons pertama"
+                            value={formatDateTime(sla.responded_at)}
+                        />
+                        <Info
+                            label="Target penyelesaian"
+                            value={`${sla.resolution_hours} jam`}
+                        />
+                        <Info
+                            label="Batas penyelesaian"
+                            value={formatDateTime(sla.resolution_due_at)}
+                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                            {sla.response_overdue && (
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-950 dark:text-red-200">
+                                    Respons terlambat
+                                </span>
+                            )}
+                            {sla.resolution_overdue && (
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-950 dark:text-red-200">
+                                    Penyelesaian terlambat
+                                </span>
+                            )}
+                            {!sla.response_overdue &&
+                                !sla.resolution_overdue && (
+                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                                        Dalam SLA
+                                    </span>
+                                )}
+                        </div>
                     </CardContent>
                 </Card>
 

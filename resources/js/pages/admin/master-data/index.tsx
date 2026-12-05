@@ -127,11 +127,15 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
         name: '',
         description: '',
         is_active: true,
+        sla_response_hours: '',
+        sla_resolution_hours: '',
     });
     const editForm = useForm({
         name: '',
         description: '',
         is_active: true,
+        sla_response_hours: '',
+        sla_resolution_hours: '',
     });
 
     const submitCreate = (event: FormEvent) => {
@@ -148,6 +152,9 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
             name: category.name,
             description: category.description ?? '',
             is_active: category.is_active,
+            sla_response_hours: category.sla_response_hours?.toString() ?? '',
+            sla_resolution_hours:
+                category.sla_resolution_hours?.toString() ?? '',
         });
         editForm.clearErrors();
     };
@@ -214,6 +221,58 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                             <InputError
                                 message={createForm.errors.description}
                             />
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid gap-2">
+                                <Label htmlFor="category_sla_response">
+                                    SLA respons (jam)
+                                </Label>
+                                <Input
+                                    id="category_sla_response"
+                                    type="number"
+                                    min={1}
+                                    max={720}
+                                    placeholder="Mengikuti prioritas"
+                                    value={createForm.data.sla_response_hours}
+                                    onChange={(event) =>
+                                        createForm.setData(
+                                            'sla_response_hours',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={
+                                        createForm.errors.sla_response_hours
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="category_sla_resolution">
+                                    SLA penyelesaian (jam)
+                                </Label>
+                                <Input
+                                    id="category_sla_resolution"
+                                    type="number"
+                                    min={1}
+                                    max={720}
+                                    placeholder="Mengikuti prioritas"
+                                    value={
+                                        createForm.data.sla_resolution_hours
+                                    }
+                                    onChange={(event) =>
+                                        createForm.setData(
+                                            'sla_resolution_hours',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={
+                                        createForm.errors.sla_resolution_hours
+                                    }
+                                />
+                            </div>
                         </div>
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -366,6 +425,56 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                                 className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
                             />
                             <InputError message={editForm.errors.description} />
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid gap-2">
+                                <Label htmlFor="edit_category_sla_response">
+                                    SLA respons (jam)
+                                </Label>
+                                <Input
+                                    id="edit_category_sla_response"
+                                    type="number"
+                                    min={1}
+                                    max={720}
+                                    placeholder="Mengikuti prioritas"
+                                    value={editForm.data.sla_response_hours}
+                                    onChange={(event) =>
+                                        editForm.setData(
+                                            'sla_response_hours',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={
+                                        editForm.errors.sla_response_hours
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="edit_category_sla_resolution">
+                                    SLA penyelesaian (jam)
+                                </Label>
+                                <Input
+                                    id="edit_category_sla_resolution"
+                                    type="number"
+                                    min={1}
+                                    max={720}
+                                    placeholder="Mengikuti prioritas"
+                                    value={editForm.data.sla_resolution_hours}
+                                    onChange={(event) =>
+                                        editForm.setData(
+                                            'sla_resolution_hours',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <InputError
+                                    message={
+                                        editForm.errors.sla_resolution_hours
+                                    }
+                                />
+                            </div>
                         </div>
                         <label className="flex items-center gap-2 text-sm">
                             <input

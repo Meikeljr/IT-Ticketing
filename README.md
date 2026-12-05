@@ -89,8 +89,8 @@ TELEGRAM_CHAT_ID=...
 
 Pengiriman dilakukan oleh job antrean `SendTelegramTicketNotification`.
 Notifikasi dikirim saat tiket baru dibuat, prioritas berubah menjadi
-High/Critical, personel baru ditugaskan, tiket diselesaikan, dan tiket dibuka
-kembali. Jalankan worker:
+High/Critical, personel baru ditugaskan, tiket diselesaikan, tiket dibuka
+kembali, dan tiket melewati SLA penyelesaian. Jalankan worker:
 
 ```bash
 php artisan queue:work
@@ -162,6 +162,20 @@ Setelah tiket `Resolved` atau `Closed`, pemilik tiket dapat memberi rating 1–5
 dan komentar opsional pada halaman detail tiket. Rating hanya dapat dikirim
 sekali dan hasilnya terlihat oleh Admin pada detail tiket internal.
 
+## SLA dan Pengingat Keterlambatan
+
+Target respons/penyelesaian mengikuti prioritas tiket dan dapat ditimpa per
+kategori melalui menu master data. Batas waktu serta status keterlambatan
+tampil pada detail tiket Admin. Command berikut dijadwalkan setiap jam untuk
+mengirim satu pengingat Telegram per tiket aktif yang melewati SLA
+penyelesaian:
+
+```bash
+php artisan tickets:send-sla-reminders
+```
+
+Pengingat tidak dikirim ulang sampai tiket dibuka kembali (`Reopened`).
+
 ## Penutupan Tiket Otomatis
 
 Tiket berstatus `Resolved` ditutup otomatis setelah 7 hari. Ubah grace period
@@ -198,7 +212,7 @@ app/Models/                 Model Eloquent dan relasi
 app/Http/Controllers/       Dashboard, Admin\TicketController, User\TicketController
 app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
 app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
-app/Services/               TicketCreator, TicketEventNotifier, TelegramNotifier
+app/Services/               TicketCreator, TicketEventNotifier, TicketSla, TelegramNotifier
 app/Jobs/                   SendTelegramTicketNotification
 database/migrations/        Skema 13 tabel ticketing
 database/seeders/           Admin, personel IT, master data

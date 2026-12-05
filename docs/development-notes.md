@@ -120,6 +120,19 @@ satu kali per tiket di `ticket_ratings` dan hanya pemilik tiket yang boleh
 mengirimkannya; Admin dapat melihat hasilnya pada halaman detail internal.
 Form rating tidak muncul lagi setelah tiket dinilai.
 
+### 14. SLA dan pengingat keterlambatan
+
+Target SLA ditentukan dari prioritas tiket melalui `config/ticketing.php`
+(Critical 1/8 jam, High 4/24, Medium 8/48, Low 24/72 untuk respons/penyelesaian)
+dan dapat ditimpa per kategori melalui kolom `sla_response_hours` dan
+`sla_resolution_hours` pada master data kategori. `TicketSla` menghitung batas
+waktu, status respons pertama (transisi status pertama), dan keterlambatan;
+ringkasannya tampil pada detail tiket Admin. Command
+`tickets:send-sla-reminders` berjalan setiap jam, mengirim satu notifikasi
+Telegram `ticket.sla_overdue` per tiket aktif yang melewati batas penyelesaian,
+lalu mengisi `sla_reminded_at`. Penanda tersebut dikosongkan saat tiket dibuka
+kembali agar pengingat baru dapat dikirim.
+
 ## Asumsi
 
 - Satu akun Admin bersama; tidak ada identitas login individual untuk personel
@@ -153,6 +166,8 @@ Sudah tersedia dan diuji:
   pesan tersimpan di `notification_logs` dan tautan mengarah ke detail Admin.
 - Lampiran tiket privat dengan unduhan terotorisasi dan batas jumlah/ukuran.
 - Rating penyelesaian 1–5 beserta komentar dari pemilik tiket.
+- SLA per prioritas dengan override kategori, ringkasan SLA Admin, dan
+  pengingat Telegram otomatis untuk tiket yang melewati batas penyelesaian.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
 - Retry notifikasi gagal otomatis setiap jam dan halaman Admin Log Notifikasi.
 - Backup database SQLite dengan rotasi snapshot dan panduan restore.
@@ -167,7 +182,7 @@ Sudah tersedia dan diuji:
 
 Belum diimplementasikan (tahap berikutnya):
 
-- SLA, pengingat tiket terlambat, statistik/laporan, dan ekspor.
+- Statistik/laporan dan ekspor.
 - Deployment production, MySQL, dan pengujian server.
 
 ## Perintah Penting

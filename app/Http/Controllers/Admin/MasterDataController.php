@@ -47,12 +47,14 @@ class MasterDataController extends Controller
             'categories' => Category::query()
                 ->withCount('tickets')
                 ->orderBy('name')
-                ->get(['id', 'name', 'description', 'is_active'])
+                ->get(['id', 'name', 'description', 'is_active', 'sla_response_hours', 'sla_resolution_hours'])
                 ->map(fn (Category $category): array => [
                     'id' => $category->id,
                     'name' => $category->name,
                     'description' => $category->description,
                     'is_active' => $category->is_active,
+                    'sla_response_hours' => $category->sla_response_hours,
+                    'sla_resolution_hours' => $category->sla_resolution_hours,
                     'tickets_count' => $category->tickets_count,
                 ])
                 ->all(),
@@ -135,6 +137,12 @@ class MasterDataController extends Controller
                 ? $request->string('description')->trim()->value()
                 : null,
             'is_active' => $request->boolean('is_active', true),
+            'sla_response_hours' => $request->filled('sla_response_hours')
+                ? $request->integer('sla_response_hours')
+                : null,
+            'sla_resolution_hours' => $request->filled('sla_resolution_hours')
+                ? $request->integer('sla_resolution_hours')
+                : null,
         ]);
 
         return $this->redirectWithToast(__('Kategori ditambahkan.'));
@@ -148,6 +156,12 @@ class MasterDataController extends Controller
                 ? $request->string('description')->trim()->value()
                 : null,
             'is_active' => $request->boolean('is_active', $category->is_active),
+            'sla_response_hours' => $request->filled('sla_response_hours')
+                ? $request->integer('sla_response_hours')
+                : null,
+            'sla_resolution_hours' => $request->filled('sla_resolution_hours')
+                ? $request->integer('sla_resolution_hours')
+                : null,
         ]);
 
         return $this->redirectWithToast(__('Kategori diperbarui.'));

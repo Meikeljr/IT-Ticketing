@@ -7,6 +7,7 @@ use App\Enums\TicketPriority;
 use App\Jobs\SendTelegramTicketNotification;
 use App\Models\NotificationLog;
 use App\Models\Ticket;
+use Illuminate\Support\Carbon;
 
 class TicketEventNotifier
 {
@@ -64,6 +65,18 @@ class TicketEventNotifier
     public function reopened(Ticket $ticket): void
     {
         $this->queue($ticket, 'ticket.reopened', $this->messages->forReopened($ticket));
+    }
+
+    /**
+     * Notify the team when a ticket passes its resolution SLA.
+     */
+    public function slaOverdue(Ticket $ticket, Carbon $dueAt): void
+    {
+        $this->queue(
+            $ticket,
+            'ticket.sla_overdue',
+            $this->messages->forSlaOverdue($ticket, $dueAt),
+        );
     }
 
     private function queue(Ticket $ticket, string $eventType, string $message): void

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\TicketPriority;
 use App\Models\Ticket;
+use Illuminate\Support\Carbon;
 
 class TicketNotificationMessage
 {
@@ -79,6 +80,23 @@ class TicketNotificationMessage
             '<b>Tiket Dibuka Kembali</b>',
             'Nomor: '.e($ticket->ticket_number),
             'Judul: '.e($ticket->title),
+            'Tautan: '.e(route('admin.tickets.show', $ticket)),
+        ]);
+    }
+
+    /**
+     * Build the Telegram message for a ticket that passed its resolution SLA.
+     */
+    public function forSlaOverdue(Ticket $ticket, Carbon $dueAt): string
+    {
+        $ticket->loadMissing(['category:id,name']);
+
+        return implode("\n", [
+            '<b>Tiket Melewati SLA Penyelesaian</b>',
+            'Nomor: '.e($ticket->ticket_number),
+            'Judul: '.e($ticket->title),
+            'Kategori: '.e($ticket->category->name ?? '-'),
+            'Batas: '.e($dueAt->format('d/m/Y H:i')),
             'Tautan: '.e(route('admin.tickets.show', $ticket)),
         ]);
     }

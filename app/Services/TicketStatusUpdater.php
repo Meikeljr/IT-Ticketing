@@ -37,6 +37,7 @@ class TicketStatusUpdater
                 'status' => $newStatus,
                 'resolved_at' => $this->resolvedAt($ticket, $newStatus),
                 'closed_at' => $this->closedAt($ticket, $newStatus),
+                'sla_reminded_at' => $this->slaRemindedAt($ticket, $newStatus),
             ])->save();
 
             $ticket->statusHistories()->create([
@@ -64,5 +65,12 @@ class TicketStatusUpdater
             TicketStatus::Reopened => null,
             default => $ticket->closed_at,
         };
+    }
+
+    private function slaRemindedAt(Ticket $ticket, TicketStatus $newStatus): ?DateTimeInterface
+    {
+        return $newStatus === TicketStatus::Reopened
+            ? null
+            : $ticket->sla_reminded_at;
     }
 }

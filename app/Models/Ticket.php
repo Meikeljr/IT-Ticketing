@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property TicketStatus $status
  * @property Carbon|null $resolved_at
  * @property Carbon|null $closed_at
+ * @property Carbon|null $sla_reminded_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -61,6 +62,7 @@ class Ticket extends Model
             'status' => TicketStatus::class,
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
+            'sla_reminded_at' => 'datetime',
         ];
     }
 

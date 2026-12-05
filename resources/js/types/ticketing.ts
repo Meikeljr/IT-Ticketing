@@ -96,6 +96,16 @@ export type TicketAttachmentItem = {
     created_at: string | null;
 };
 
+export type TicketSlaSummary = {
+    response_due_at: string;
+    resolution_due_at: string;
+    response_hours: number;
+    resolution_hours: number;
+    responded_at: string | null;
+    response_overdue: boolean;
+    resolution_overdue: boolean;
+};
+
 export type TicketRatingItem = {
     id: number;
     rating: number;
@@ -148,6 +158,8 @@ export type CategoryItem = {
     name: string;
     description: string | null;
     is_active: boolean;
+    sla_response_hours: number | null;
+    sla_resolution_hours: number | null;
     tickets_count: number;
 };
 

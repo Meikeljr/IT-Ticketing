@@ -27,6 +27,7 @@ use App\Services\TicketAssignmentManager;
 use App\Services\TicketCreator;
 use App\Services\TicketEventNotifier;
 use App\Services\TicketResolver;
+use App\Services\TicketSla;
 use App\Services\TicketStatusUpdater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class TicketController extends Controller
         private readonly TicketAssignmentManager $assignmentManager,
         private readonly TicketResolver $ticketResolver,
         private readonly TicketEventNotifier $eventNotifier,
+        private readonly TicketSla $ticketSla,
     ) {}
 
     /**
@@ -360,6 +362,7 @@ class TicketController extends Controller
                     'user_name' => $rating->user?->name,
                     'created_at' => $rating->created_at?->toIso8601String(),
                 ],
+            'sla' => $this->ticketSla->summary($ticket),
         ]);
     }
 

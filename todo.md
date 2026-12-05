@@ -246,8 +246,8 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 
 - [x] Lampiran gambar/dokumen pada laporan. (disimpan privat; unduhan melalui otorisasi tiket)
 - [x] Konfirmasi atau rating penyelesaian oleh User. (rating 1–5 + komentar, satu kali per tiket)
-- [ ] SLA berdasarkan kategori/prioritas.
-- [ ] Pengingat tiket yang terlalu lama terbuka.
+- [x] SLA berdasarkan kategori/prioritas. (target respons & penyelesaian per prioritas, override per kategori)
+- [x] Pengingat tiket yang terlalu lama terbuka. (`tickets:send-sla-reminders`, sekali per tiket)
 - [ ] Dashboard statistik bulanan.
 - [ ] Laporan jumlah tiket per kategori/lokasi/status.
 - [ ] Analisis waktu respons dan waktu penyelesaian.
