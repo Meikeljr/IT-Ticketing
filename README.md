@@ -178,7 +178,7 @@ dijadwalkan setiap jam untuk mengirim satu pengingat Telegram per tiket aktif
 yang melewati SLA penyelesaian:
 
 ```bash
-php artisan tickets:send-sla-reminders
+php artisan tickets:send-sla-remindersx
 ```
 
 Pengingat tidak dikirim ulang sampai tiket dibuka kembali (`Reopened`).
