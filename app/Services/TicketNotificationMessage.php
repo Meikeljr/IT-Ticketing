@@ -13,7 +13,7 @@ class TicketNotificationMessage
      */
     public function forNewTicket(Ticket $ticket): string
     {
-        $ticket->loadMissing(['category:id,name', 'location:id,name']);
+        $ticket->loadMissing(['category:id,name', 'department:id,name']);
 
         $url = route('admin.tickets.show', $ticket);
 
@@ -22,7 +22,7 @@ class TicketNotificationMessage
             'Nomor: '.e($ticket->ticket_number),
             'Judul: '.e($ticket->title),
             'Kategori: '.e($ticket->category->name ?? '-'),
-            'Lokasi: '.e($ticket->location->name ?? '-'),
+            'Departemen: '.e($ticket->department->name ?? '-'),
             'Waktu: '.e($ticket->created_at?->format('d/m/Y H:i') ?? '-'),
             'Tautan: '.e($url),
         ]);

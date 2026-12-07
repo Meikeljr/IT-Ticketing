@@ -3,7 +3,7 @@
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Models\Category;
-use App\Models\Location;
+use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
@@ -13,14 +13,14 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 test('the monthly report aggregates totals, breakdowns, and durations', function () {
     $category = Category::factory()->create(['name' => 'Jaringan']);
-    $location = Location::factory()->create(['name' => 'Kantor Pusat']);
+    $department = Department::factory()->create(['name' => 'Keuangan']);
     $admin = User::factory()->admin()->create();
 
     $created = Carbon::parse('2026-06-10 08:00:00');
 
     $active = Ticket::factory()->create([
         'category_id' => $category->id,
-        'location_id' => $location->id,
+        'department_id' => $department->id,
         'status' => TicketStatus::InProgress,
         'priority' => TicketPriority::High,
         'created_at' => $created,
@@ -36,22 +36,23 @@ test('the monthly report aggregates totals, breakdowns, and durations', function
 
     $resolved = Ticket::factory()->status(TicketStatus::Resolved)->create([
         'category_id' => $category->id,
-        'location_id' => $location->id,
+        'department_id' => $department->id,
         'created_at' => $created->copy()->addDay(),
         'resolved_at' => $created->copy()->addDay()->addHours(5),
     ]);
 
     Ticket::factory()->create([
-        'created_at' => Carbon::parse('2026-07-01 09:00:00'),
+        'department_id' => null,
+        'created_at' => Carbon::parse('2026-06-15 09:00:00'),
     ]);
 
     $report = app(TicketReport::class)->forMonth(2026, 6);
 
     expect($report['period']['month'])->toBe(6)
         ->and($report['period']['year'])->toBe(2026)
-        ->and($report['totals']['created'])->toBe(2)
+        ->and($report['totals']['created'])->toBe(3)
         ->and($report['totals']['resolved'])->toBe(1)
-        ->and($report['totals']['active'])->toBe(1)
+        ->and($report['totals']['active'])->toBe(2)
         ->and($report['totals']['response_measured'])->toBe(1)
         ->and($report['totals']['resolution_measured'])->toBe(1)
         ->and($report['response']['average_hours'])->toBe(2.0)
@@ -61,14 +62,17 @@ test('the monthly report aggregates totals, breakdowns, and durations', function
 
     expect($statusCounts['in_progress']['count'])->toBe(1)
         ->and($statusCounts['resolved']['count'])->toBe(1)
-        ->and($statusCounts['open']['count'])->toBe(0);
+        ->and($statusCounts['open']['count'])->toBe(1);
 
     expect($report['categories'])->toContain([
         'name' => 'Jaringan',
         'count' => 2,
-    ])->and($report['locations'])->toContain([
-        'name' => 'Kantor Pusat',
+    ])->and($report['departments'])->toContain([
+        'name' => 'Keuangan',
         'count' => 2,
+    ])->and($report['departments'])->toContain([
+        'name' => 'Belum ditentukan',
+        'count' => 1,
     ]);
 });
 
@@ -106,8 +110,10 @@ test('a regular user cannot view reports', function () {
 test('the report can be exported as csv', function () {
     $admin = User::factory()->admin()->create();
     $category = Category::factory()->create(['name' => 'Jaringan']);
+    $department = Department::factory()->create(['name' => 'Operasional']);
     Ticket::factory()->create([
         'category_id' => $category->id,
+        'department_id' => $department->id,
         'created_at' => Carbon::parse('2026-06-10 08:00:00'),
     ]);
 
@@ -121,6 +127,7 @@ test('the report can be exported as csv', function () {
 
     expect($content)->toContain('Laporan Tiket IT')
         ->and($content)->toContain('Juni 2026')
+        ->and($content)->toContain('Operasional')
         ->and($content)->toContain('Jaringan');
 });
 

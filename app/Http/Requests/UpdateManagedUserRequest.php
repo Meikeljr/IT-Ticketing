@@ -42,7 +42,7 @@ class UpdateManagedUserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($targetUser->id),
             ],
             'password' => ['nullable', 'string', Password::default()],
-            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')],
+            'department_id' => ['required', 'integer', Rule::exists('departments', 'id')],
             'is_active' => ['required', 'boolean'],
         ];
     }

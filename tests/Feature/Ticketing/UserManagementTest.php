@@ -67,7 +67,7 @@ test('an admin can create, update, deactivate, and reactivate user accounts', fu
             'name' => 'Rina Wijaya',
             'email' => 'rina@company.test',
             'password' => '',
-            'department_id' => null,
+            'department_id' => $department->id,
             'is_active' => true,
         ])
         ->assertRedirect(route('admin.users.index'));
@@ -75,7 +75,7 @@ test('an admin can create, update, deactivate, and reactivate user accounts', fu
     $created->refresh();
 
     expect($created->name)->toBe('Rina Wijaya')
-        ->and($created->department_id)->toBeNull()
+        ->and($created->department_id)->toBe($department->id)
         ->and(Hash::check('secret-password-123', $created->password))->toBeTrue();
 
     $this->actingAs($admin)
@@ -93,6 +93,32 @@ test('an admin can create, update, deactivate, and reactivate user accounts', fu
         ->assertRedirect(route('admin.users.index'));
 
     expect($created->refresh()->is_active)->toBeTrue();
+});
+
+test('managed user accounts require a valid department', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.users.store'), [
+            'name' => 'Tanpa Departemen',
+            'email' => 'tanpa-departemen@company.test',
+            'password' => 'secret-password-123',
+            'is_active' => true,
+        ])
+        ->assertSessionHasErrors('department_id');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'department_id' => null,
+            'is_active' => true,
+        ])
+        ->assertSessionHasErrors('department_id');
+
+    expect(User::query()->where('email', 'tanpa-departemen@company.test')->exists())->toBeFalse()
+        ->and($user->refresh()->department_id)->toBeNull();
 });
 
 test('admin accounts cannot be modified through user management and non-admins are forbidden', function () {

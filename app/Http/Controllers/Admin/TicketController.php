@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ActivityVisibility;
+use App\Enums\NotificationStatus;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
@@ -14,8 +15,9 @@ use App\Http\Requests\SyncTicketAssignmentsRequest;
 use App\Http\Requests\UpdateTicketPriorityRequest;
 use App\Http\Requests\UpdateTicketStatusRequest;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\ItPersonnel;
-use App\Models\Location;
+use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketAssignment;
@@ -33,10 +35,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 class TicketController extends Controller
 {
@@ -57,7 +62,7 @@ class TicketController extends Controller
             'status' => ['nullable', Rule::enum(TicketStatus::class)],
             'priority' => ['nullable', Rule::enum(TicketPriority::class)],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'location_id' => ['nullable', 'integer', 'exists:locations,id'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => [
                 'nullable',
@@ -68,7 +73,7 @@ class TicketController extends Controller
         ]);
 
         $tickets = Ticket::query()
-            ->with(['category:id,name', 'location:id,name', 'creator:id,name'])
+            ->with(['category:id,name', 'department:id,name', 'creator:id,name'])
             ->when(
                 $filters['status'] ?? null,
                 fn ($query, string $status) => $query->where('status', $status),
@@ -82,8 +87,8 @@ class TicketController extends Controller
                 fn ($query, int|string $categoryId) => $query->where('category_id', $categoryId),
             )
             ->when(
-                $filters['location_id'] ?? null,
-                fn ($query, int|string $locationId) => $query->where('location_id', $locationId),
+                $filters['department_id'] ?? null,
+                fn ($query, int|string $departmentId) => $query->where('department_id', $departmentId),
             )
             ->when(
                 $filters['date_from'] ?? null,
@@ -122,7 +127,7 @@ class TicketController extends Controller
                 'priority' => $ticket->priority?->value,
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
-                'location' => $ticket->location?->name,
+                'department' => $ticket->department?->name,
                 'creator' => $ticket->creator?->name,
                 'created_at' => $ticket->created_at?->toIso8601String(),
             ]),
@@ -130,7 +135,7 @@ class TicketController extends Controller
                 'status' => $filters['status'] ?? null,
                 'priority' => $filters['priority'] ?? null,
                 'category_id' => isset($filters['category_id']) ? (string) $filters['category_id'] : null,
-                'location_id' => isset($filters['location_id']) ? (string) $filters['location_id'] : null,
+                'department_id' => isset($filters['department_id']) ? (string) $filters['department_id'] : null,
                 'date_from' => $filters['date_from'] ?? null,
                 'date_to' => $filters['date_to'] ?? null,
                 'search' => $filters['search'] ?? null,
@@ -150,7 +155,7 @@ class TicketController extends Controller
                 TicketPriority::cases(),
             ),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
-            'locations' => Location::query()->orderBy('name')->get(['id', 'name']),
+            'departments' => Department::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -164,14 +169,20 @@ class TicketController extends Controller
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name']),
-            'locations' => Location::query()
-                ->orderBy('name')
-                ->get(['id', 'name']),
             'users' => User::query()
                 ->where('role', UserRole::User)
                 ->where('is_active', true)
+                ->whereNotNull('department_id')
+                ->with('department:id,name')
                 ->orderBy('name')
-                ->get(['id', 'name', 'email']),
+                ->get(['id', 'name', 'email', 'department_id'])
+                ->map(fn (User $user): array => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'department' => $user->department?->name,
+                ])
+                ->all(),
             'priorities' => array_map(
                 fn (TicketPriority $priority): array => [
                     'value' => $priority->value,
@@ -196,9 +207,6 @@ class TicketController extends Controller
             owner: $owner,
             actor: $request->user(),
             categoryId: $request->integer('category_id'),
-            locationId: $request->filled('location_id')
-                ? $request->integer('location_id')
-                : null,
             description: $request->string('description')->trim()->value(),
             assetInformation: $request->filled('asset_information')
                 ? $request->string('asset_information')->trim()->value()
@@ -226,7 +234,7 @@ class TicketController extends Controller
         $ticket->load([
             'creator:id,name,email',
             'category:id,name',
-            'location:id,name',
+            'department:id,name',
             'assignments.personnel:id,name',
             'activities.personnel:id,name',
             'resolutions.personnel:id,name',
@@ -249,7 +257,7 @@ class TicketController extends Controller
                 'priority' => $ticket->priority?->value,
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
-                'location' => $ticket->location?->name,
+                'department' => $ticket->department?->name,
                 'creator' => [
                     'name' => $ticket->creator?->name,
                     'email' => $ticket->creator?->email,
@@ -364,6 +372,37 @@ class TicketController extends Controller
                 ],
             'sla' => $this->ticketSla->summary($ticket),
         ]);
+    }
+
+    /**
+     * Delete a ticket and its uploaded attachment files.
+     */
+    public function destroy(Ticket $ticket): RedirectResponse
+    {
+        $attachmentPaths = $ticket->attachments()->pluck('path')->all();
+        $unsentNotificationLogIds = NotificationLog::query()
+            ->where('ticket_id', $ticket->id)
+            ->whereIn('status', [
+                NotificationStatus::Pending->value,
+                NotificationStatus::Failed->value,
+            ])
+            ->pluck('id');
+
+        if ($attachmentPaths !== [] && ! Storage::disk('local')->delete($attachmentPaths)) {
+            throw new RuntimeException(__('Lampiran tiket tidak dapat dihapus.'));
+        }
+
+        DB::transaction(function () use ($ticket, $unsentNotificationLogIds): void {
+            if (! $ticket->delete()) {
+                throw new RuntimeException(__('Tiket tidak dapat dihapus.'));
+            }
+
+            NotificationLog::query()->whereKey($unsentNotificationLogIds)->delete();
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket berhasil dihapus.')]);
+
+        return to_route('admin.tickets.index');
     }
 
     /**

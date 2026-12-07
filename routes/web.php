@@ -32,6 +32,7 @@ Route::middleware(['auth', 'active', 'role:admin'])
         Route::get('tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
         Route::get('tickets/create', [AdminTicketController::class, 'create'])->name('tickets.create');
         Route::post('tickets', [AdminTicketController::class, 'store'])->name('tickets.store');
+        Route::delete('tickets/{ticket}', [AdminTicketController::class, 'destroy'])->name('tickets.destroy');
         Route::get('tickets/{ticket}', [AdminTicketController::class, 'show'])->name('tickets.show');
         Route::patch('tickets/{ticket}/status', [AdminTicketController::class, 'updateStatus'])->name('tickets.status');
         Route::patch('tickets/{ticket}/priority', [AdminTicketController::class, 'updatePriority'])->name('tickets.priority');
@@ -55,10 +56,6 @@ Route::middleware(['auth', 'active', 'role:admin'])
         Route::post('master-data/departments', [MasterDataController::class, 'storeDepartment'])->name('departments.store');
         Route::patch('master-data/departments/{department}', [MasterDataController::class, 'updateDepartment'])->name('departments.update');
         Route::delete('master-data/departments/{department}', [MasterDataController::class, 'destroyDepartment'])->name('departments.destroy');
-
-        Route::post('master-data/locations', [MasterDataController::class, 'storeLocation'])->name('locations.store');
-        Route::patch('master-data/locations/{location}', [MasterDataController::class, 'updateLocation'])->name('locations.update');
-        Route::delete('master-data/locations/{location}', [MasterDataController::class, 'destroyLocation'])->name('locations.destroy');
 
         Route::post('master-data/categories', [MasterDataController::class, 'storeCategory'])->name('categories.store');
         Route::patch('master-data/categories/{category}', [MasterDataController::class, 'updateCategory'])->name('categories.update');

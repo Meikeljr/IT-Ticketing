@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $ticket_number
  * @property int $created_by
  * @property int $category_id
+ * @property int|null $department_id
  * @property int|null $location_id
  * @property string $title
  * @property string $description
@@ -36,6 +37,7 @@ use Illuminate\Support\Carbon;
     'ticket_number',
     'created_by',
     'category_id',
+    'department_id',
     'location_id',
     'title',
     'description',
@@ -80,6 +82,14 @@ class Ticket extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return BelongsTo<Department, $this>
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
     }
 
     /**

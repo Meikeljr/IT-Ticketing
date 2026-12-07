@@ -5,9 +5,11 @@ namespace App\Http\Requests;
 use App\Enums\TicketPriority;
 use App\Enums\UserRole;
 use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreAdminTicketRequest extends FormRequest
 {
@@ -39,11 +41,6 @@ class StoreAdminTicketRequest extends FormRequest
                 'integer',
                 Rule::exists('categories', 'id')->where('is_active', true),
             ],
-            'location_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('locations', 'id'),
-            ],
             'description' => ['required', 'string', 'max:5000'],
             'asset_information' => ['nullable', 'string', 'max:2000'],
             'priority' => ['nullable', Rule::enum(TicketPriority::class)],
@@ -53,6 +50,34 @@ class StoreAdminTicketRequest extends FormRequest
                 'max:5120',
                 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx,txt,zip',
             ],
+        ];
+    }
+
+    /**
+     * Ensure the selected reporter has a department to assign to the ticket.
+     *
+     * @return array<int, \Closure>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->has('user_id') || ! $this->filled('user_id')) {
+                    return;
+                }
+
+                $hasDepartment = User::query()
+                    ->whereKey($this->integer('user_id'))
+                    ->whereNotNull('department_id')
+                    ->exists();
+
+                if (! $hasDepartment) {
+                    $validator->errors()->add(
+                        'user_id',
+                        __('User yang dipilih belum memiliki departemen. Perbarui data user terlebih dahulu.'),
+                    );
+                }
+            },
         ];
     }
 }

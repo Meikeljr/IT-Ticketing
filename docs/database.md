@@ -26,10 +26,14 @@ dapat dijalankan ulang dengan `php artisan migrate:fresh --seed`.
 ### `locations`
 
 `id`, `name` (unik), `description` nullable, timestamps.
+Tabel legacy untuk mempertahankan relasi lokasi pada tiket lama; lokasi tidak
+lagi dikelola sebagai master data atau digunakan pada tiket baru.
 
 ### `categories`
 
-`id`, `name` (unik), `description` nullable, `is_active`, timestamps.
+`id`, `name` (unik), `description` nullable, `is_active`,
+`sla_response_hours` nullable, `sla_resolution_hours` nullable, timestamps.
+Nilai SLA pada kategori menimpa target default per prioritas.
 
 ### `it_personnel`
 
@@ -43,13 +47,15 @@ dapat dijalankan ulang dengan `php artisan migrate:fresh --seed`.
 | `ticket_number`            | string          | **unik**, format `IT-YYYY-NNNNNN`                                         |
 | `created_by`               | FK `users`      | restrict on delete                                                        |
 | `category_id`              | FK `categories` | restrict on delete                                                        |
-| `location_id`              | FK `locations`  | nullable, null on delete                                                  |
+| `department_id`            | FK `departments`| nullable untuk tiket lama, restrict on delete                              |
+| `location_id`              | FK `locations`  | nullable, legacy untuk mempertahankan data tiket lama                      |
 | `title`                    | string          |                                                                           |
 | `description`              | text            |                                                                           |
 | `asset_information`        | text            | nullable                                                                  |
 | `priority`                 | string          | `low`, `medium`, `high`, `critical`, index                                |
 | `status`                   | string          | `open`, `in_progress`, `pending`, `resolved`, `closed`, `reopened`, index |
 | `resolved_at`, `closed_at` | timestamp       | nullable                                                                  |
+| `sla_reminded_at`          | timestamp       | nullable, penanda pengingat SLA sudah dikirim                             |
 | `created_at`               | timestamp       | index                                                                     |
 
 ### `ticket_assignments`
@@ -76,6 +82,18 @@ beberapa resolusi (riwayat saat tiket dibuka kembali).
 `id`, `ticket_id` (FK, cascade), `old_status` nullable, `new_status`,
 `changed_by` (FK `users`), `note` nullable, timestamps.
 
+### `ticket_attachments`
+
+`id`, `ticket_id` (FK, cascade), `user_id` (FK pengunggah, restrict), `path`
+privat di disk `local`, `original_name`, `mime_type`, `size`, timestamps.
+Index `(ticket_id, created_at)`. Unduhan melalui otorisasi policy tiket.
+
+### `ticket_ratings`
+
+`id`, `ticket_id` (FK unik, cascade), `user_id` (FK, restrict), `rating`
+(1–5), `comment` nullable, timestamps. Satu rating per tiket, hanya oleh
+pemilik tiket setelah tiket `Resolved` atau `Closed`.
+
 ### `notification_logs`
 
 `id`, `ticket_id` (FK, nullable), `channel`, `event_type`, `destination`,
@@ -86,11 +104,11 @@ beberapa resolusi (riwayat saat tiket dibuka kembali).
 
 ```
 User        hasMany Ticket (created_by), belongsTo Department
-Department  hasMany User
-Location    hasMany Ticket
+Department  hasMany User, Ticket
+Location    hasMany Ticket (legacy)
 Category    hasMany Ticket
 ItPersonnel hasMany TicketAssignment, TicketActivity, TicketResolution
-Ticket      belongsTo User(creator), Category, Location
+Ticket      belongsTo User(creator), Category, Department, Location (legacy)
             hasMany Assignment, Activity, Resolution, StatusHistory
 ```
 
@@ -98,6 +116,10 @@ Ticket      belongsTo User(creator), Category, Location
 
 - Nomor tiket dibuat oleh `TicketNumberGenerator` di dalam transaction.
   Unique index `ticket_number` menjadi pengaman terakhir terhadap duplikasi.
-- Tabel `ticket_attachments` belum dibuat karena lampiran berada di luar MVP.
+- Tiket baru mengisi `department_id` otomatis dari departemen akun pembuat;
+  lokasi tidak lagi dipilih. Tiket lama tetap menyimpan `location_id`.
+- Penghapusan tiket oleh Admin bersifat permanen: lampiran, rating, aktivitas,
+  penugasan, resolusi, dan riwayat status ikut terhapus. Log notifikasi yang
+  sudah terkirim dipertahankan dengan `ticket_id` menjadi null.
 - MySQL belum dikonfigurasi pada lingkungan pengembangan; skema dirancang
   kompatibel dengan MySQL dan SQLite.

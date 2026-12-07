@@ -22,6 +22,35 @@ export function formatDateTime(value: string | null): string {
     }).format(new Date(value));
 }
 
+export function formatDuration(minutes: number | null): string {
+    if (minutes === null) {
+        return 'Belum selesai';
+    }
+
+    if (!Number.isFinite(minutes) || minutes < 0) {
+        return '-';
+    }
+
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    const remainingMinutes = minutes % 60;
+    const parts: string[] = [];
+
+    if (days > 0) {
+        parts.push(`${days} hari`);
+    }
+
+    if (hours > 0) {
+        parts.push(`${hours} jam`);
+    }
+
+    if (remainingMinutes > 0 || parts.length === 0) {
+        parts.push(`${remainingMinutes} menit`);
+    }
+
+    return parts.join(' ');
+}
+
 export function formatFileSize(bytes: number): string {
     if (bytes < 1024) {
         return `${bytes} B`;

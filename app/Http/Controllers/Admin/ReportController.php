@@ -93,9 +93,9 @@ class ReportController extends Controller
             }
             fputcsv($handle, []);
 
-            fputcsv($handle, ['Lokasi', 'Jumlah']);
-            foreach ($report['locations'] as $location) {
-                fputcsv($handle, [$location['name'], $location['count']]);
+            fputcsv($handle, ['Departemen', 'Jumlah']);
+            foreach ($report['departments'] as $department) {
+                fputcsv($handle, [$department['name'], $department['count']]);
             }
 
             fclose($handle);

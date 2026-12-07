@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTicketRequest;
 use App\Jobs\SendTelegramTicketNotification;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketAttachment;
@@ -32,7 +31,7 @@ class TicketController extends Controller
     {
         $tickets = Ticket::query()
             ->ownedBy($request->user())
-            ->with(['category:id,name', 'location:id,name'])
+            ->with(['category:id,name', 'department:id,name'])
             ->latest()
             ->paginate(15);
 
@@ -46,7 +45,7 @@ class TicketController extends Controller
                 'priority' => $ticket->priority?->value,
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
-                'location' => $ticket->location?->name,
+                'department' => $ticket->department?->name,
                 'created_at' => $ticket->created_at?->toIso8601String(),
             ]),
         ]);
@@ -55,16 +54,16 @@ class TicketController extends Controller
     /**
      * Show the form for creating a new ticket.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        $user = $request->user()->loadMissing('department:id,name');
+
         return Inertia::render('user/tickets/create', [
             'categories' => Category::query()
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name']),
-            'locations' => Location::query()
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'department' => $user->department?->name,
         ]);
     }
 
@@ -80,9 +79,6 @@ class TicketController extends Controller
             owner: $request->user(),
             actor: $request->user(),
             categoryId: $request->integer('category_id'),
-            locationId: $request->filled('location_id')
-                ? $request->integer('location_id')
-                : null,
             description: $request->string('description')->trim()->value(),
             assetInformation: $request->filled('asset_information')
                 ? $request->string('asset_information')->trim()->value()
@@ -110,7 +106,7 @@ class TicketController extends Controller
     {
         Gate::authorize('view', $ticket);
 
-        $ticket->load(['category:id,name', 'location:id,name']);
+        $ticket->load(['category:id,name', 'department:id,name']);
 
         $rating = $ticket->rating()->first(['id', 'rating', 'comment', 'created_at']);
 
@@ -126,7 +122,7 @@ class TicketController extends Controller
                 'priority' => $ticket->priority?->value,
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
-                'location' => $ticket->location?->name,
+                'department' => $ticket->department?->name,
                 'created_at' => $ticket->created_at?->toIso8601String(),
                 'resolved_at' => $ticket->resolved_at?->toIso8601String(),
                 'closed_at' => $ticket->closed_at?->toIso8601String(),

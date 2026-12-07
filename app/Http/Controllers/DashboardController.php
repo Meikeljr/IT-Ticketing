@@ -73,10 +73,10 @@ class DashboardController extends Controller
     private function recentTickets(Builder $query): array
     {
         return (clone $query)
-            ->with(['category:id,name', 'location:id,name'])
+            ->with(['category:id,name', 'department:id,name'])
             ->latest()
             ->limit(5)
-            ->get(['id', 'ticket_number', 'title', 'status', 'priority', 'category_id', 'location_id', 'created_at'])
+            ->get(['id', 'ticket_number', 'title', 'status', 'priority', 'category_id', 'department_id', 'created_at'])
             ->map(fn (Ticket $ticket): array => [
                 'id' => $ticket->id,
                 'ticket_number' => $ticket->ticket_number,
@@ -86,7 +86,7 @@ class DashboardController extends Controller
                 'priority' => $ticket->priority?->value,
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
-                'location' => $ticket->location?->name,
+                'department' => $ticket->department?->name,
                 'created_at' => $ticket->created_at?->toIso8601String(),
             ])
             ->all();

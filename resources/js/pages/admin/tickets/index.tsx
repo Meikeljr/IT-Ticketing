@@ -24,7 +24,7 @@ type Props = {
         status: string | null;
         priority: string | null;
         category_id: string | null;
-        location_id: string | null;
+        department_id: string | null;
         date_from: string | null;
         date_to: string | null;
         search: string | null;
@@ -32,7 +32,7 @@ type Props = {
     statuses: TicketChoice[];
     priorities: TicketChoice[];
     categories: TicketOption[];
-    locations: TicketOption[];
+    departments: TicketOption[];
 };
 
 export default function AdminTicketsIndex({
@@ -41,13 +41,15 @@ export default function AdminTicketsIndex({
     statuses,
     priorities,
     categories,
-    locations,
+    departments,
 }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
     const [priority, setPriority] = useState(filters.priority ?? '');
     const [categoryId, setCategoryId] = useState(filters.category_id ?? '');
-    const [locationId, setLocationId] = useState(filters.location_id ?? '');
+    const [departmentId, setDepartmentId] = useState(
+        filters.department_id ?? '',
+    );
     const [dateFrom, setDateFrom] = useState(filters.date_from ?? '');
     const [dateTo, setDateTo] = useState(filters.date_to ?? '');
 
@@ -61,7 +63,7 @@ export default function AdminTicketsIndex({
                 status: status || undefined,
                 priority: priority || undefined,
                 category_id: categoryId || undefined,
-                location_id: locationId || undefined,
+                department_id: departmentId || undefined,
                 date_from: dateFrom || undefined,
                 date_to: dateTo || undefined,
             },
@@ -74,7 +76,7 @@ export default function AdminTicketsIndex({
         setStatus('');
         setPriority('');
         setCategoryId('');
-        setLocationId('');
+        setDepartmentId('');
         setDateFrom('');
         setDateTo('');
 
@@ -187,21 +189,21 @@ export default function AdminTicketsIndex({
 
                     <div className="flex flex-col gap-1">
                         <label
-                            htmlFor="location_id"
+                            htmlFor="department_id"
                             className="text-sm font-medium"
                         >
-                            Lokasi
+                            Departemen
                         </label>
                         <select
-                            id="location_id"
-                            value={locationId}
+                            id="department_id"
+                            value={departmentId}
                             onChange={(event) =>
-                                setLocationId(event.target.value)
+                                setDepartmentId(event.target.value)
                             }
                             className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                         >
-                            <option value="">Semua lokasi</option>
-                            {locations.map((option) => (
+                            <option value="">Semua departemen</option>
+                            {departments.map((option) => (
                                 <option key={option.id} value={option.id}>
                                     {option.name}
                                 </option>
@@ -266,7 +268,7 @@ export default function AdminTicketsIndex({
                                     Kategori
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    Lokasi
+                                    Departemen
                                 </th>
                                 <th className="px-4 py-3 font-medium">
                                     Prioritas
@@ -315,7 +317,7 @@ export default function AdminTicketsIndex({
                                             {ticket.category ?? '-'}
                                         </td>
                                         <td className="px-4 py-3">
-                                            {ticket.location ?? '-'}
+                                            {ticket.department ?? '-'}
                                         </td>
                                         <td className="px-4 py-3">
                                             <TicketPriorityBadge

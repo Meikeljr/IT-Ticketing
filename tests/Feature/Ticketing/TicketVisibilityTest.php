@@ -3,7 +3,7 @@
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Models\Category;
-use App\Models\Location;
+use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -71,20 +71,20 @@ test('an admin can filter tickets by status and search term', function () {
         );
 });
 
-test('an admin can filter tickets by priority, category, location, and date range', function () {
+test('an admin can filter tickets by priority, category, department, and date range', function () {
     $admin = User::factory()->admin()->create();
     $user = User::factory()->create();
     $network = Category::factory()->create(['name' => 'Jaringan']);
     $hardware = Category::factory()->create(['name' => 'Hardware']);
-    $officeA = Location::factory()->create(['name' => 'Lantai 1']);
-    $officeB = Location::factory()->create(['name' => 'Lantai 2']);
+    $departmentA = Department::factory()->create(['name' => 'Operasional']);
+    $departmentB = Department::factory()->create(['name' => 'Pemasaran']);
 
     $matching = Ticket::factory()
         ->for($user, 'creator')
         ->for($network)
-        ->for($officeA)
         ->priority(TicketPriority::Critical)
         ->create([
+            'department_id' => $departmentA->id,
             'created_at' => '2026-12-02 10:00:00',
             'updated_at' => '2026-12-02 10:00:00',
         ]);
@@ -92,9 +92,9 @@ test('an admin can filter tickets by priority, category, location, and date rang
     Ticket::factory()
         ->for($user, 'creator')
         ->for($hardware)
-        ->for($officeB)
         ->priority(TicketPriority::Low)
         ->create([
+            'department_id' => $departmentB->id,
             'created_at' => '2026-11-15 10:00:00',
             'updated_at' => '2026-11-15 10:00:00',
         ]);
@@ -114,7 +114,7 @@ test('an admin can filter tickets by priority, category, location, and date rang
         );
 
     $this->actingAs($admin)
-        ->get(route('admin.tickets.index', ['location_id' => $officeA->id]))
+        ->get(route('admin.tickets.index', ['department_id' => $departmentA->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->has('tickets.data', 1)
             ->where('tickets.data.0.id', $matching->id),

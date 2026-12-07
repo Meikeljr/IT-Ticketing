@@ -122,6 +122,53 @@ test('reopening a ticket clears the sla reminder marker', function () {
     expect($ticket->refresh()->sla_reminded_at)->toBeNull();
 });
 
+test('a completed ticket reports its total duration and fulfilled sla status', function () {
+    $completedAt = now()->startOfMinute();
+    $reportedAt = $completedAt->copy()->subHours(5)->subMinutes(30);
+    $ticket = Ticket::factory()->status(TicketStatus::Resolved)->create([
+        'priority' => TicketPriority::Critical,
+        'created_at' => $reportedAt,
+        'resolved_at' => $completedAt,
+    ]);
+
+    $summary = app(TicketSla::class)->summary($ticket);
+
+    expect($summary['reported_at'])->toBe($reportedAt->toIso8601String())
+        ->and($summary['completed_at'])->toBe($completedAt->toIso8601String())
+        ->and($summary['duration_minutes'])->toBe(330)
+        ->and($summary['status'])->toBe('met');
+});
+
+test('a completed ticket is not fulfilled when it exceeds its resolution sla', function () {
+    $completedAt = now()->startOfMinute();
+    $ticket = Ticket::factory()->status(TicketStatus::Resolved)->create([
+        'priority' => TicketPriority::Critical,
+        'created_at' => $completedAt->copy()->subHours(9),
+        'resolved_at' => $completedAt,
+    ]);
+
+    expect(app(TicketSla::class)->summary($ticket)['status'])->toBe('not_met');
+});
+
+test('a resolved ticket without a completion time is not marked within sla', function () {
+    $ticket = Ticket::factory()->status(TicketStatus::Resolved)->create([
+        'priority' => TicketPriority::Critical,
+        'created_at' => now()->subHour(),
+        'resolved_at' => null,
+    ]);
+
+    expect(app(TicketSla::class)->summary($ticket)['status'])->toBe('not_met');
+});
+
+test('an active ticket within its resolution sla is marked as within sla', function () {
+    $ticket = Ticket::factory()->create([
+        'priority' => TicketPriority::Critical,
+        'created_at' => now()->subHour(),
+    ]);
+
+    expect(app(TicketSla::class)->summary($ticket)['status'])->toBe('within');
+});
+
 test('the admin ticket page exposes the sla summary', function () {
     $admin = User::factory()->admin()->create();
     $ticket = Ticket::factory()->create([
@@ -133,9 +180,13 @@ test('the admin ticket page exposes the sla summary', function () {
         ->get(route('admin.tickets.show', $ticket))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('sla.response_hours', 1)
-            ->where('sla.resolution_hours', 8)
-            ->where('sla.resolution_overdue', true)
-            ->where('sla.response_overdue', true),
+            ->where('sla.reported_at', $ticket->created_at?->toIso8601String())
+            ->where('sla.completed_at', null)
+            ->where('sla.duration_minutes', null)
+            ->where('sla.status', 'not_met')
+            ->missing('sla.response_hours')
+            ->missing('sla.resolution_hours')
+            ->missing('sla.response_due_at')
+            ->missing('sla.resolution_due_at'),
         );
 });

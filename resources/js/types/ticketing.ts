@@ -7,7 +7,7 @@ export type TicketSummary = {
     priority: string | null;
     priority_label: string | null;
     category: string | null;
-    location: string | null;
+    department: string | null;
     creator?: string | null;
     created_at: string | null;
 };
@@ -23,7 +23,7 @@ export type TicketDetail = {
     priority: string | null;
     priority_label: string | null;
     category: string | null;
-    location: string | null;
+    department: string | null;
     creator?: {
         name: string | null;
         email: string | null;
@@ -113,7 +113,7 @@ export type TicketMonthlyReport = {
     };
     statusCounts: StatusCount[];
     categories: TicketCountItem[];
-    locations: TicketCountItem[];
+    departments: TicketCountItem[];
     response: { average_hours: number | null };
     resolution: { average_hours: number | null };
 };
@@ -124,13 +124,10 @@ export type TicketCountItem = {
 };
 
 export type TicketSlaSummary = {
-    response_due_at: string;
-    resolution_due_at: string;
-    response_hours: number;
-    resolution_hours: number;
-    responded_at: string | null;
-    response_overdue: boolean;
-    resolution_overdue: boolean;
+    reported_at: string;
+    completed_at: string | null;
+    duration_minutes: number | null;
+    status: 'met' | 'not_met' | 'within';
 };
 
 export type TicketRatingItem = {
@@ -171,13 +168,6 @@ export type DepartmentItem = {
     id: number;
     name: string;
     users_count: number;
-};
-
-export type LocationItem = {
-    id: number;
-    name: string;
-    description: string | null;
-    tickets_count: number;
 };
 
 export type CategoryItem = {

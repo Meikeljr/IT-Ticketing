@@ -9,10 +9,10 @@ import type { TicketOption } from '@/types';
 
 type Props = {
     categories: TicketOption[];
-    locations: TicketOption[];
+    department: string | null;
 };
 
-export default function UserTicketCreate({ categories, locations }: Props) {
+export default function UserTicketCreate({ categories, department }: Props) {
     return (
         <>
             <Head title="Buat Tiket" />
@@ -64,26 +64,12 @@ export default function UserTicketCreate({ categories, locations }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="location_id">
-                                    Lokasi/unit kerja
-                                </Label>
-                                <select
-                                    id="location_id"
-                                    name="location_id"
-                                    defaultValue=""
-                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-                                >
-                                    <option value="">Tidak ditentukan</option>
-                                    {locations.map((location) => (
-                                        <option
-                                            key={location.id}
-                                            value={location.id}
-                                        >
-                                            {location.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError message={errors.location_id} />
+                                <Label>Departemen</Label>
+                                <p className="text-sm text-muted-foreground">
+                                    {department ??
+                                        'Belum ditentukan. Hubungi admin untuk melengkapi data akun Anda.'}
+                                </p>
+                                <InputError message={errors.department_id} />
                             </div>
 
                             <div className="grid gap-2">

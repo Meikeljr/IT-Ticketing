@@ -104,7 +104,7 @@ export function RecentTickets({
                                     </p>
                                     <p className="text-xs text-muted-foreground">
                                         {ticket.category ?? '-'} ·{' '}
-                                        {ticket.location ?? '-'}
+                                        {ticket.department ?? '-'}
                                     </p>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">

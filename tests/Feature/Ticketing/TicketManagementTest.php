@@ -1,11 +1,15 @@
 <?php
 
 use App\Enums\ActivityVisibility;
+use App\Enums\NotificationStatus;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Models\ItPersonnel;
+use App\Models\NotificationLog;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('an admin can change the ticket status and it is recorded', function () {
@@ -397,4 +401,52 @@ test('a ticket supports the full lifecycle and keeps earlier resolutions when re
         ->and($ticket->resolutions()->orderBy('id')->pluck('resolution_notes')->all())
         ->toBe(['Penyelesaian pertama.', 'Penyelesaian kedua.'])
         ->and($ticket->statusHistories()->count())->toBe(7);
+});
+
+test('an admin can delete a ticket and clean up its attachments', function () {
+    Storage::fake('local');
+
+    $admin = User::factory()->admin()->create();
+    $ticket = Ticket::factory()->create();
+    $attachment = TicketAttachment::factory()->create(['ticket_id' => $ticket->id]);
+    $pendingNotificationLog = NotificationLog::factory()->create(['ticket_id' => $ticket->id]);
+    $sentNotificationLog = NotificationLog::factory()->create([
+        'ticket_id' => $ticket->id,
+        'status' => NotificationStatus::Sent,
+    ]);
+
+    Storage::disk('local')->put($attachment->path, 'attachment contents');
+
+    $this->actingAs($admin)
+        ->delete(route('admin.tickets.destroy', $ticket))
+        ->assertRedirect(route('admin.tickets.index'));
+
+    $this->assertDatabaseMissing('tickets', ['id' => $ticket->id]);
+    $this->assertDatabaseMissing('ticket_attachments', ['id' => $attachment->id]);
+    $this->assertDatabaseMissing('notification_logs', ['id' => $pendingNotificationLog->id]);
+    $this->assertDatabaseHas('notification_logs', [
+        'id' => $sentNotificationLog->id,
+        'ticket_id' => null,
+    ]);
+    Storage::disk('local')->assertMissing($attachment->path);
+});
+
+test('a regular user cannot delete a ticket', function () {
+    $user = User::factory()->create();
+    $ticket = Ticket::factory()->for($user, 'creator')->create();
+
+    $this->actingAs($user)
+        ->delete(route('admin.tickets.destroy', $ticket))
+        ->assertForbidden();
+
+    $this->assertModelExists($ticket);
+});
+
+test('a guest is redirected when attempting to delete a ticket', function () {
+    $ticket = Ticket::factory()->create();
+
+    $this->delete(route('admin.tickets.destroy', $ticket))
+        ->assertRedirect(route('login'));
+
+    $this->assertModelExists($ticket);
 });

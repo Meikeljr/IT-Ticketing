@@ -29,31 +29,23 @@ import {
     store as storeItPersonnel,
     update as updateItPersonnel,
 } from '@/routes/admin/it-personnel';
-import {
-    destroy as destroyLocation,
-    store as storeLocation,
-    update as updateLocation,
-} from '@/routes/admin/locations';
 import { index as adminMasterDataIndex } from '@/routes/admin/master-data';
 import type {
     CategoryItem,
     DepartmentItem,
     ItPersonnelItem,
-    LocationItem,
 } from '@/types';
 
 type Props = {
     departments: DepartmentItem[];
-    locations: LocationItem[];
     categories: CategoryItem[];
     itPersonnel: ItPersonnelItem[];
 };
 
-type TabKey = 'categories' | 'locations' | 'departments' | 'personnel';
+type TabKey = 'categories' | 'departments' | 'personnel';
 
 export default function AdminMasterDataIndex({
     departments,
-    locations,
     categories,
     itPersonnel,
 }: Props) {
@@ -65,7 +57,6 @@ export default function AdminMasterDataIndex({
             label: 'Kategori Masalah',
             count: categories.length,
         },
-        { key: 'locations', label: 'Lokasi', count: locations.length },
         {
             key: 'departments',
             label: 'Departemen',
@@ -85,7 +76,7 @@ export default function AdminMasterDataIndex({
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <Heading
                     title="Master Data"
-                    description="Kelola kategori masalah, lokasi, departemen, dan daftar personel IT internal."
+                    description="Kelola kategori masalah, departemen, dan daftar personel IT internal."
                 />
 
                 <div className="flex flex-wrap gap-2 border-b pb-3">
@@ -106,9 +97,6 @@ export default function AdminMasterDataIndex({
 
                 {activeTab === 'categories' && (
                     <CategoriesSection categories={categories} />
-                )}
-                {activeTab === 'locations' && (
-                    <LocationsSection locations={locations} />
                 )}
                 {activeTab === 'departments' && (
                     <DepartmentsSection departments={departments} />
@@ -490,241 +478,6 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                             />
                             <span>Aktif untuk tiket baru</span>
                         </label>
-                        <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setEditing(null)}
-                            >
-                                Batal
-                            </Button>
-                            <Button type="submit" disabled={editForm.processing}>
-                                {editForm.processing && <Spinner />}
-                                Simpan Perubahan
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
-}
-
-function LocationsSection({ locations }: { locations: LocationItem[] }) {
-    const [editing, setEditing] = useState<LocationItem | null>(null);
-    const createForm = useForm({ name: '', description: '' });
-    const editForm = useForm({ name: '', description: '' });
-
-    const submitCreate = (event: FormEvent) => {
-        event.preventDefault();
-        createForm.post(storeLocation.url(), {
-            preserveScroll: true,
-            onSuccess: () => createForm.reset(),
-        });
-    };
-
-    const openEdit = (location: LocationItem) => {
-        setEditing(location);
-        editForm.setData({
-            name: location.name,
-            description: location.description ?? '',
-        });
-        editForm.clearErrors();
-    };
-
-    const submitEdit = (event: FormEvent) => {
-        event.preventDefault();
-        if (!editing) {
-            return;
-        }
-        editForm.patch(updateLocation.url(editing.id), {
-            preserveScroll: true,
-            onSuccess: () => setEditing(null),
-        });
-    };
-
-    const handleDelete = (location: LocationItem) => {
-        if (!window.confirm(`Hapus lokasi "${location.name}"?`)) {
-            return;
-        }
-        router.delete(destroyLocation.url(location.id), {
-            preserveScroll: true,
-        });
-    };
-
-    return (
-        <div className="grid gap-6 lg:grid-cols-3">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Tambah Lokasi</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={submitCreate} className="space-y-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="location_name">Nama lokasi</Label>
-                            <Input
-                                id="location_name"
-                                required
-                                value={createForm.data.name}
-                                onChange={(event) =>
-                                    createForm.setData(
-                                        'name',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                            <InputError message={createForm.errors.name} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="location_description">
-                                Keterangan (opsional)
-                            </Label>
-                            <textarea
-                                id="location_description"
-                                rows={2}
-                                value={createForm.data.description}
-                                onChange={(event) =>
-                                    createForm.setData(
-                                        'description',
-                                        event.target.value,
-                                    )
-                                }
-                                className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-                            />
-                            <InputError
-                                message={createForm.errors.description}
-                            />
-                        </div>
-                        <Button type="submit" disabled={createForm.processing}>
-                            {createForm.processing && <Spinner />}
-                            Simpan Lokasi
-                        </Button>
-                    </form>
-                </CardContent>
-            </Card>
-
-            <Card className="lg:col-span-2">
-                <CardHeader>
-                    <CardTitle>Daftar Lokasi</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[460px] text-sm">
-                            <thead className="bg-muted/50 text-left">
-                                <tr>
-                                    <th className="px-3 py-2 font-medium">
-                                        Nama
-                                    </th>
-                                    <th className="px-3 py-2 font-medium">
-                                        Tiket
-                                    </th>
-                                    <th className="px-3 py-2 text-right font-medium">
-                                        Aksi
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {locations.length === 0 ? (
-                                    <tr>
-                                        <td
-                                            colSpan={3}
-                                            className="px-3 py-6 text-center text-muted-foreground"
-                                        >
-                                            Belum ada lokasi.
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    locations.map((location) => (
-                                        <tr key={location.id}>
-                                            <td className="px-3 py-2.5">
-                                                <p className="font-medium">
-                                                    {location.name}
-                                                </p>
-                                                {location.description && (
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {location.description}
-                                                    </p>
-                                                )}
-                                            </td>
-                                            <td className="px-3 py-2.5">
-                                                {location.tickets_count}
-                                            </td>
-                                            <td className="px-3 py-2.5">
-                                                <div className="flex justify-end gap-2">
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            openEdit(location)
-                                                        }
-                                                    >
-                                                        Ubah
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            handleDelete(
-                                                                location,
-                                                            )
-                                                        }
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Dialog
-                open={editing !== null}
-                onOpenChange={(open) => !open && setEditing(null)}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Ubah Lokasi</DialogTitle>
-                    </DialogHeader>
-                    <form onSubmit={submitEdit} className="space-y-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="edit_location_name">
-                                Nama lokasi
-                            </Label>
-                            <Input
-                                id="edit_location_name"
-                                required
-                                value={editForm.data.name}
-                                onChange={(event) =>
-                                    editForm.setData('name', event.target.value)
-                                }
-                            />
-                            <InputError message={editForm.errors.name} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="edit_location_description">
-                                Keterangan (opsional)
-                            </Label>
-                            <textarea
-                                id="edit_location_description"
-                                rows={2}
-                                value={editForm.data.description}
-                                onChange={(event) =>
-                                    editForm.setData(
-                                        'description',
-                                        event.target.value,
-                                    )
-                                }
-                                className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-                            />
-                            <InputError message={editForm.errors.description} />
-                        </div>
                         <DialogFooter>
                             <Button
                                 type="button"

@@ -4,20 +4,20 @@ use App\Enums\ActivityVisibility;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Models\Category;
-use App\Models\Location;
+use App\Models\Department;
 use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('the admin create page lists active reporters, categories, and locations', function () {
+test('the admin create page lists reporters with departments and active categories', function () {
     $admin = User::factory()->admin()->create();
-    User::factory()->create(['name' => 'Budi Aktif']);
+    $department = Department::factory()->create(['name' => 'Operasional']);
+    User::factory()->for($department)->create(['name' => 'Budi Aktif']);
     User::factory()->create(['name' => 'Siti Nonaktif', 'is_active' => false]);
     Category::factory()->create(['name' => 'Jaringan']);
     Category::factory()->inactive()->create(['name' => 'Kategori Lama']);
-    Location::factory()->create(['name' => 'Kantor Pusat']);
 
     $this->actingAs($admin)
         ->get(route('admin.tickets.create'))
@@ -26,10 +26,9 @@ test('the admin create page lists active reporters, categories, and locations', 
             ->component('admin/tickets/create')
             ->has('users', 1)
             ->where('users.0.name', 'Budi Aktif')
+            ->where('users.0.department', 'Operasional')
             ->has('categories', 1)
             ->where('categories.0.name', 'Jaringan')
-            ->has('locations', 1)
-            ->where('locations.0.name', 'Kantor Pusat')
             ->has('priorities', 4),
         );
 });
@@ -38,14 +37,15 @@ test('an admin can create a ticket on behalf of a user', function () {
     Queue::fake();
 
     $admin = User::factory()->admin()->create(['name' => 'Admin IT']);
-    $owner = User::factory()->create(['name' => 'Pengguna Lapor']);
+    $department = Department::factory()->create();
+    $owner = User::factory()->for($department)->create(['name' => 'Pengguna Lapor']);
     $category = Category::factory()->create();
-    $location = Location::factory()->create();
+    $otherDepartment = Department::factory()->create();
 
     $response = $this->actingAs($admin)->post(route('admin.tickets.store'), [
         'user_id' => $owner->id,
         'category_id' => $category->id,
-        'location_id' => $location->id,
+        'department_id' => $otherDepartment->id,
         'priority' => TicketPriority::High->value,
         'description' => 'User datang langsung: printer macet di lantai 2.',
         'asset_information' => 'Printer HP, inventaris PRN-002.',
@@ -56,6 +56,7 @@ test('an admin can create a ticket on behalf of a user', function () {
     $response->assertRedirect(route('admin.tickets.show', $ticket));
 
     expect($ticket->created_by)->toBe($owner->id)
+        ->and($ticket->department_id)->toBe($department->id)
         ->and($ticket->status)->toBe(TicketStatus::Open)
         ->and($ticket->priority)->toBe(TicketPriority::High)
         ->and($ticket->title)->toBe('User datang langsung: printer macet di lantai 2.')
@@ -82,7 +83,7 @@ test('priority may be left empty when an admin creates a ticket', function () {
     Queue::fake();
 
     $admin = User::factory()->admin()->create();
-    $owner = User::factory()->create();
+    $owner = User::factory()->for(Department::factory())->create();
     $category = Category::factory()->create();
 
     $this->actingAs($admin)
@@ -100,7 +101,7 @@ test('an admin-created ticket is visible to its owner', function () {
     Queue::fake();
 
     $admin = User::factory()->admin()->create();
-    $owner = User::factory()->create();
+    $owner = User::factory()->for(Department::factory())->create();
     $category = Category::factory()->create();
 
     $this->actingAs($admin)
@@ -143,7 +144,7 @@ test('an admin cannot create a ticket for inactive users or inactive categories'
 
     $admin = User::factory()->admin()->create();
     $inactiveUser = User::factory()->create(['is_active' => false]);
-    $activeUser = User::factory()->create();
+    $activeUser = User::factory()->for(Department::factory())->create();
     $category = Category::factory()->create();
     $inactiveCategory = Category::factory()->inactive()->create();
 
@@ -172,6 +173,27 @@ test('an admin cannot create a ticket for inactive users or inactive categories'
         ->assertSessionHasErrors('category_id');
 
     expect(Ticket::query()->count())->toBe(0);
+
+    Queue::assertNothingPushed();
+});
+
+test('an admin cannot create a ticket for a user without a department', function () {
+    Queue::fake();
+
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+    $category = Category::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.tickets.store'), [
+            'user_id' => $user->id,
+            'category_id' => $category->id,
+            'description' => 'Laporan langsung.',
+        ])
+        ->assertSessionHasErrors('user_id');
+
+    expect(Ticket::query()->count())->toBe(0)
+        ->and(NotificationLog::query()->count())->toBe(0);
 
     Queue::assertNothingPushed();
 });

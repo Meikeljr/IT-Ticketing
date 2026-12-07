@@ -5,18 +5,18 @@ use App\Enums\NotificationStatus;
 use App\Enums\TicketStatus;
 use App\Jobs\SendTelegramTicketNotification;
 use App\Models\Category;
-use App\Models\Location;
+use App\Models\Department;
 use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('the create page lists active categories and locations', function () {
-    $user = User::factory()->create();
+test('the create page lists active categories and the authenticated user department', function () {
+    $department = Department::factory()->create(['name' => 'Keuangan']);
+    $user = User::factory()->for($department)->create();
     Category::factory()->create(['name' => 'Jaringan']);
     Category::factory()->inactive()->create(['name' => 'Kategori Lama']);
-    Location::factory()->create(['name' => 'Kantor Pusat']);
 
     $this->actingAs($user)
         ->get(route('tickets.create'))
@@ -25,21 +25,22 @@ test('the create page lists active categories and locations', function () {
             ->component('user/tickets/create')
             ->has('categories', 1)
             ->where('categories.0.name', 'Jaringan')
-            ->has('locations', 1)
-            ->where('locations.0.name', 'Kantor Pusat'),
+            ->where('department', 'Keuangan')
+            ->missing('locations'),
         );
 });
 
 test('a user can create a ticket', function () {
     Queue::fake();
 
-    $user = User::factory()->create();
+    $department = Department::factory()->create();
+    $user = User::factory()->for($department)->create();
     $category = Category::factory()->create();
-    $location = Location::factory()->create();
+    $otherDepartment = Department::factory()->create();
 
     $response = $this->actingAs($user)->post(route('tickets.store'), [
         'category_id' => $category->id,
-        'location_id' => $location->id,
+        'department_id' => $otherDepartment->id,
         'description' => 'Printer di lantai 2 menampilkan error kertas macet.',
         'asset_information' => 'Printer HP LaserJet, inventaris PRN-001.',
     ]);
@@ -51,7 +52,7 @@ test('a user can create a ticket', function () {
     expect($ticket->ticket_number)->toMatch('/^IT-\d{4}-\d{6}$/')
         ->and($ticket->created_by)->toBe($user->id)
         ->and($ticket->category_id)->toBe($category->id)
-        ->and($ticket->location_id)->toBe($location->id)
+        ->and($ticket->department_id)->toBe($department->id)
         ->and($ticket->title)->toBe('Printer di lantai 2 menampilkan error kertas macet.')
         ->and($ticket->description)->toBe('Printer di lantai 2 menampilkan error kertas macet.')
         ->and($ticket->asset_information)->toBe('Printer HP LaserJet, inventaris PRN-001.')
@@ -80,10 +81,11 @@ test('a user can create a ticket', function () {
     );
 });
 
-test('location and asset information are optional', function () {
+test('asset information is optional and the ticket department comes from its owner', function () {
     Queue::fake();
 
-    $user = User::factory()->create();
+    $department = Department::factory()->create();
+    $user = User::factory()->for($department)->create();
     $category = Category::factory()->create();
 
     $this->actingAs($user)->post(route('tickets.store'), [
@@ -93,7 +95,7 @@ test('location and asset information are optional', function () {
 
     $ticket = Ticket::query()->sole();
 
-    expect($ticket->location_id)->toBeNull()
+    expect($ticket->department_id)->toBe($department->id)
         ->and($ticket->asset_information)->toBeNull();
 });
 
@@ -105,15 +107,30 @@ test('ticket creation validates input and rejects inactive categories', function
 
     $this->actingAs($user)->post(route('tickets.store'), [
         'category_id' => $inactiveCategory->id,
-        'location_id' => 999999,
         'description' => '',
         'asset_information' => str_repeat('a', 2001),
     ])->assertSessionHasErrors([
         'category_id',
-        'location_id',
         'description',
         'asset_information',
     ]);
+
+    expect(Ticket::count())->toBe(0)
+        ->and(NotificationLog::count())->toBe(0);
+
+    Queue::assertNothingPushed();
+});
+
+test('a user without a department cannot create a ticket', function () {
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $category = Category::factory()->create();
+
+    $this->actingAs($user)->post(route('tickets.store'), [
+        'category_id' => $category->id,
+        'description' => 'Laptop tidak dapat menyala.',
+    ])->assertSessionHasErrors('department_id');
 
     expect(Ticket::count())->toBe(0)
         ->and(NotificationLog::count())->toBe(0);

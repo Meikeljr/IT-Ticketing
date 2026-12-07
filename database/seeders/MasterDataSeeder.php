@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Department;
-use App\Models\Location;
 use Illuminate\Database\Seeder;
 
 class MasterDataSeeder extends Seeder
@@ -24,17 +23,6 @@ class MasterDataSeeder extends Seeder
 
         foreach ($departments as $name) {
             Department::updateOrCreate(['name' => $name]);
-        }
-
-        $locations = [
-            'Kantor Pusat - Lantai 1',
-            'Kantor Pusat - Lantai 2',
-            'Gudang',
-            'Cabang',
-        ];
-
-        foreach ($locations as $name) {
-            Location::updateOrCreate(['name' => $name]);
         }
 
         $categories = [

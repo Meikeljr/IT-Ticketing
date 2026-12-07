@@ -68,12 +68,12 @@
         </tbody>
     </table>
 
-    <h2>Jumlah Tiket per Lokasi</h2>
+    <h2>Jumlah Tiket per Departemen</h2>
     <table>
-        <thead><tr><th>Lokasi</th><th class="number">Jumlah</th></tr></thead>
+        <thead><tr><th>Departemen</th><th class="number">Jumlah</th></tr></thead>
         <tbody>
-            @foreach ($report['locations'] as $location)
-                <tr><td>{{ $location['name'] }}</td><td class="number">{{ $location['count'] }}</td></tr>
+            @foreach ($report['departments'] as $department)
+                <tr><td>{{ $department['name'] }}</td><td class="number">{{ $department['count'] }}</td></tr>
             @endforeach
         </tbody>
     </table>

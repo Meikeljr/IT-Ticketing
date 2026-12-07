@@ -71,7 +71,7 @@ export default function UserTicketShow({
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-2">
                         <Info label="Kategori" value={ticket.category} />
-                        <Info label="Lokasi/unit kerja" value={ticket.location} />
+                        <Info label="Departemen" value={ticket.department} />
                         <Info
                             label="Dibuat"
                             value={formatDateTime(ticket.created_at)}

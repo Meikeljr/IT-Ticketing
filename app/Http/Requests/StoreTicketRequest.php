@@ -6,6 +6,7 @@ use App\Models\Ticket;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreTicketRequest extends FormRequest
 {
@@ -30,11 +31,6 @@ class StoreTicketRequest extends FormRequest
                 'integer',
                 Rule::exists('categories', 'id')->where('is_active', true),
             ],
-            'location_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('locations', 'id'),
-            ],
             'description' => ['required', 'string', 'max:5000'],
             'asset_information' => ['nullable', 'string', 'max:2000'],
             'attachments' => ['nullable', 'array', 'max:5'],
@@ -43,6 +39,25 @@ class StoreTicketRequest extends FormRequest
                 'max:5120',
                 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx,txt,zip',
             ],
+        ];
+    }
+
+    /**
+     * Get additional validation rules for the authenticated user's department.
+     *
+     * @return array<int, \Closure>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->user()?->department_id === null) {
+                    $validator->errors()->add(
+                        'department_id',
+                        __('Akun Anda belum memiliki departemen. Hubungi admin.'),
+                    );
+                }
+            },
         ];
     }
 }

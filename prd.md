@@ -90,13 +90,14 @@ Mengakses halaman administrasi.
 Admin adalah satu akun bersama yang digunakan oleh tiga anggota tim IT.
 
 Admin dapat: - Melihat dan mengelola seluruh tiket. - Mengubah prioritas
-dan status tiket. - Mengelola tiga data personel IT. - Menugaskan satu
+dan status tiket. - Menghapus tiket yang salah input secara permanen,
+termasuk lampiran dan riwayatnya. - Mengelola tiga data personel IT. - Menugaskan satu
 atau beberapa personel IT pada tiket. - Mengubah atau menghapus
 penugasan sesuai kebijakan. - Mencatat aktivitas troubleshooting. -
 Menentukan apakah aktivitas merupakan catatan internal atau pembaruan
 publik. - Mencatat personel IT yang dinyatakan melakukan aktivitas atau
 menyelesaikan tiket. - Mengisi ringkasan penyelesaian. - Mengelola
-kategori, lokasi, departemen, dan data pendukung. - Melihat riwayat dan
+kategori, departemen, dan data pendukung. - Melihat riwayat dan
 log notifikasi.
 
 **Catatan akuntabilitas:** karena ketiga anggota IT menggunakan satu
@@ -114,7 +115,7 @@ pengguna Admin, bukan bukti autentikasi individual.
 2.  Role Admin dan User.
 3.  Manajemen akun User oleh Admin.
 4.  Master data personel IT (tiga personel).
-5.  Master data kategori, lokasi, dan departemen.
+5.  Master data kategori dan departemen.
 6.  Pembuatan tiket oleh User.
 7.  Nomor tiket otomatis dan unik.
 8.  Daftar dan detail tiket untuk User.
@@ -248,7 +249,7 @@ Admin.
 ### FR-02 Pembuatan Tiket
 
 Form minimal: - Kategori masalah. - Judul laporan. - Deskripsi
-masalah. - Lokasi/unit kerja. - Informasi perangkat atau aset
+masalah. - Departemen pemilik tiket (terisi otomatis dari data user). - Informasi perangkat atau aset
 (opsional). - Lampiran (opsional, dapat masuk tahap berikutnya).
 
 Sistem mengisi otomatis: - Nomor tiket. - Pembuat tiket. - Waktu
@@ -258,7 +259,7 @@ pembuatan. - Status awal `Open`.
 
 -   Admin dapat melihat seluruh tiket.
 -   Admin dapat mencari dan memfilter berdasarkan nomor, status,
-    prioritas, kategori, lokasi, dan tanggal.
+    prioritas, kategori, departemen, dan tanggal.
 -   Admin dapat mengubah status dan prioritas.
 -   Admin dapat menambahkan catatan internal dan pembaruan publik.
 -   Admin dapat melihat seluruh riwayat tiket.
@@ -293,7 +294,7 @@ pembuatan. - Status awal `Open`.
 ### FR-07 Notifikasi Telegram
 
 -   Sistem mengirim pesan ke grup Telegram IT saat tiket baru dibuat.
--   Pesan minimal berisi nomor tiket, judul, kategori, lokasi, waktu,
+-   Pesan minimal berisi nomor tiket, judul, kategori, departemen, waktu,
     dan tautan aplikasi jika tersedia.
 -   Jangan mengirim password, token, atau informasi rahasia.
 -   Penugasan dan catatan internal hanya dikirim ke kanal internal yang
@@ -340,7 +341,7 @@ implementasi.
 -   `username` atau `email` (unik)
 -   `password`
 -   `role` (`admin` atau `user`)
--   `department_id` (nullable)
+-   `department_id` (wajib pada pembuatan dan pembaruan akun User)
 -   `is_active`
 -   `created_at`, `updated_at`
 
@@ -352,12 +353,15 @@ Hanya satu akun Admin bersama yang digunakan pada versi awal.
 -   `name`
 -   `created_at`, `updated_at`
 
-### 11.3 `locations`
+### 11.3 `locations` (legacy)
 
 -   `id`
 -   `name`
 -   `description` (nullable)
 -   `created_at`, `updated_at`
+
+Tabel ini hanya dipertahankan untuk relasi tiket lama; tidak lagi menjadi
+master data dan tidak digunakan saat membuat tiket baru.
 
 ### 11.4 `categories`
 
@@ -382,7 +386,8 @@ Berisi tiga identitas personel IT. Tabel ini bukan tabel akun login.
 -   `ticket_number` (unik)
 -   `created_by` (FK users)
 -   `category_id` (FK categories)
--   `location_id` (FK locations, nullable)
+-   `department_id` (FK departments; nullable untuk tiket lama)
+-   `location_id` (FK locations, nullable, legacy)
 -   `title`
 -   `description`
 -   `asset_information` (nullable)
@@ -512,6 +517,7 @@ Resolution - Notifications - Reports (tahap berikutnya)
 
 -   [ ] Admin dapat melihat seluruh tiket.
 -   [ ] Admin dapat mengubah status dan prioritas.
+-   [ ] Admin dapat menghapus tiket salah input beserta lampiran dan riwayatnya.
 -   [ ] Admin dapat menugaskan lebih dari satu personel IT.
 -   [ ] Admin dapat menambahkan aktivitas internal dan publik.
 -   [ ] Admin dapat mencatat personel yang dinyatakan menyelesaikan

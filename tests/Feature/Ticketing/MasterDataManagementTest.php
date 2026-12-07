@@ -3,19 +3,21 @@
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\ItPersonnel;
-use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketAssignment;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('an admin can view and manage departments and locations', function () {
+test('an admin can view and manage departments without exposing locations as master data', function () {
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)
         ->get(route('admin.master-data.index'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('admin/master-data/index'));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/master-data/index')
+            ->missing('locations'),
+        );
 
     $this->actingAs($admin)
         ->post(route('admin.departments.store'), ['name' => 'Keuangan'])
@@ -39,34 +41,23 @@ test('an admin can view and manage departments and locations', function () {
 
     expect(Department::query()->find($department->id))->toBeNull();
 
-    $this->actingAs($admin)
-        ->post(route('admin.locations.store'), [
-            'name' => 'Gudang Timur',
-            'description' => 'Area logistik',
-        ])
-        ->assertRedirect(route('admin.master-data.index'));
-
-    $location = Location::query()->where('name', 'Gudang Timur')->sole();
+    $assignedDepartment = Department::factory()->create();
+    User::factory()->for($assignedDepartment)->create();
 
     $this->actingAs($admin)
-        ->patch(route('admin.locations.update', $location), [
-            'name' => 'Gudang Utama',
-            'description' => 'Area logistik lantai 1',
-        ])
+        ->delete(route('admin.departments.destroy', $assignedDepartment))
         ->assertRedirect(route('admin.master-data.index'));
 
-    expect($location->refresh()->name)->toBe('Gudang Utama');
+    expect(Department::query()->find($assignedDepartment->id))->not->toBeNull();
 
     $this->actingAs($admin)
-        ->delete(route('admin.locations.destroy', $location))
-        ->assertRedirect(route('admin.master-data.index'));
-
-    expect(Location::query()->find($location->id))->toBeNull();
+        ->post('/admin/master-data/locations', ['name' => 'Gudang Timur'])
+        ->assertNotFound();
 });
 
 test('an admin can manage categories and deactivate used categories instead of deleting', function () {
     $admin = User::factory()->admin()->create();
-    $user = User::factory()->create();
+    $user = User::factory()->for(Department::factory())->create();
 
     $this->actingAs($admin)
         ->post(route('admin.categories.store'), [
@@ -160,7 +151,7 @@ test('non-admin users cannot access master data endpoints', function () {
 
     $this->actingAs($user)->get(route('admin.master-data.index'))->assertForbidden();
     $this->actingAs($user)->post(route('admin.departments.store'), ['name' => 'X'])->assertForbidden();
-    $this->actingAs($user)->post(route('admin.locations.store'), ['name' => 'X'])->assertForbidden();
+    $this->actingAs($user)->post('/admin/master-data/locations', ['name' => 'X'])->assertNotFound();
     $this->actingAs($user)->post(route('admin.categories.store'), ['name' => 'X'])->assertForbidden();
     $this->actingAs($user)->post(route('admin.it-personnel.store'), ['name' => 'X'])->assertForbidden();
 });

@@ -402,10 +402,11 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
 
                         <div className="grid gap-2">
                             <Label htmlFor="create_department_id">
-                                Departemen (opsional)
+                                Departemen
                             </Label>
                             <select
                                 id="create_department_id"
+                                required
                                 value={createForm.data.department_id}
                                 onChange={(event) =>
                                     createForm.setData(
@@ -415,7 +416,9 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
                                 }
                                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                             >
-                                <option value="">Tidak ditentukan</option>
+                                <option value="" disabled>
+                                    Pilih departemen
+                                </option>
                                 {departments.map((department) => (
                                     <option
                                         key={department.id}
@@ -532,10 +535,11 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
 
                         <div className="grid gap-2">
                             <Label htmlFor="edit_department_id">
-                                Departemen (opsional)
+                                Departemen
                             </Label>
                             <select
                                 id="edit_department_id"
+                                required
                                 value={editForm.data.department_id}
                                 onChange={(event) =>
                                     editForm.setData(
@@ -545,7 +549,9 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
                                 }
                                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                             >
-                                <option value="">Tidak ditentukan</option>
+                                <option value="" disabled>
+                                    Pilih departemen
+                                </option>
                                 {departments.map((department) => (
                                     <option
                                         key={department.id}

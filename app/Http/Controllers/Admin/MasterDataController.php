@@ -6,11 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveCategoryRequest;
 use App\Http\Requests\SaveDepartmentRequest;
 use App\Http\Requests\SaveItPersonnelRequest;
-use App\Http\Requests\SaveLocationRequest;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\ItPersonnel;
-use App\Models\Location;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,17 +29,6 @@ class MasterDataController extends Controller
                     'id' => $department->id,
                     'name' => $department->name,
                     'users_count' => $department->users_count,
-                ])
-                ->all(),
-            'locations' => Location::query()
-                ->withCount('tickets')
-                ->orderBy('name')
-                ->get(['id', 'name', 'description'])
-                ->map(fn (Location $location): array => [
-                    'id' => $location->id,
-                    'name' => $location->name,
-                    'description' => $location->description,
-                    'tickets_count' => $location->tickets_count,
                 ])
                 ->all(),
             'categories' => Category::query()
@@ -93,40 +80,16 @@ class MasterDataController extends Controller
 
     public function destroyDepartment(Department $department): RedirectResponse
     {
+        if ($department->users()->exists() || $department->tickets()->exists()) {
+            return $this->redirectWithToast(
+                __('Departemen sudah digunakan oleh user atau tiket dan tidak dapat dihapus.'),
+                'error',
+            );
+        }
+
         $department->delete();
 
         return $this->redirectWithToast(__('Departemen dihapus.'));
-    }
-
-    public function storeLocation(SaveLocationRequest $request): RedirectResponse
-    {
-        Location::query()->create([
-            'name' => $request->string('name')->trim()->value(),
-            'description' => $request->filled('description')
-                ? $request->string('description')->trim()->value()
-                : null,
-        ]);
-
-        return $this->redirectWithToast(__('Lokasi ditambahkan.'));
-    }
-
-    public function updateLocation(SaveLocationRequest $request, Location $location): RedirectResponse
-    {
-        $location->update([
-            'name' => $request->string('name')->trim()->value(),
-            'description' => $request->filled('description')
-                ? $request->string('description')->trim()->value()
-                : null,
-        ]);
-
-        return $this->redirectWithToast(__('Lokasi diperbarui.'));
-    }
-
-    public function destroyLocation(Location $location): RedirectResponse
-    {
-        $location->delete();
-
-        return $this->redirectWithToast(__('Lokasi dihapus.'));
     }
 
     public function storeCategory(SaveCategoryRequest $request): RedirectResponse

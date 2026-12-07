@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Models\Category;
-use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -29,7 +28,6 @@ class TicketFactory extends Factory
             'ticket_number' => 'IT-'.$createdAt->year.'-'.str_pad((string) fake()->unique()->numberBetween(1, 999999), 6, '0', STR_PAD_LEFT),
             'created_by' => User::factory(),
             'category_id' => Category::factory(),
-            'location_id' => Location::factory(),
             'title' => fake()->sentence(6),
             'description' => fake()->paragraph(),
             'asset_information' => fake()->optional()->sentence(),

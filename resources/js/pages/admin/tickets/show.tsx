@@ -8,10 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { formatDateTime, formatFileSize } from '@/lib/utils';
+import { formatDateTime, formatDuration, formatFileSize } from '@/lib/utils';
 import {
     activities as adminTicketActivities,
     assignments as adminTicketAssignments,
+    destroy as adminTicketDestroy,
     index as adminTicketsIndex,
     priority as adminTicketPriority,
     resolve as adminTicketResolve,
@@ -48,6 +49,24 @@ type Props = {
     sla: TicketSlaSummary;
 };
 
+const slaStatusPresentation: Record<
+    TicketSlaSummary['status'],
+    { label: string; className: string }
+> = {
+    met: {
+        label: 'Terpenuhi',
+        className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+    },
+    not_met: {
+        label: 'Tidak terpenuhi',
+        className: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+    },
+    within: {
+        label: 'Dalam SLA',
+        className: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
+    },
+};
+
 export default function AdminTicketShow({
     ticket,
     availableStatuses,
@@ -65,6 +84,8 @@ export default function AdminTicketShow({
     rating,
     sla,
 }: Props) {
+    const currentSlaStatus = slaStatusPresentation[sla.status];
+
     return (
         <>
             <Head title={ticket.ticket_number} />
@@ -91,6 +112,25 @@ export default function AdminTicketShow({
                             label={ticket.priority_label}
                         />
                     </div>
+                    <Form
+                        {...adminTicketDestroy.form(ticket.id)}
+                        onBefore={() =>
+                            window.confirm(
+                                `Hapus tiket ${ticket.ticket_number}? Tiket, lampiran, dan riwayatnya akan dihapus permanen; notifikasi yang belum terkirim dibatalkan.`,
+                            )
+                        }
+                    >
+                        {({ processing }) => (
+                            <Button
+                                type="submit"
+                                variant="destructive"
+                                disabled={processing}
+                            >
+                                {processing && <Spinner />}
+                                Hapus Tiket
+                            </Button>
+                        )}
+                    </Form>
                 </div>
 
                 <Card>
@@ -101,7 +141,7 @@ export default function AdminTicketShow({
                         <Info label="Pelapor" value={ticket.creator?.name} />
                         <Info label="Email pelapor" value={ticket.creator?.email} />
                         <Info label="Kategori" value={ticket.category} />
-                        <Info label="Lokasi/unit kerja" value={ticket.location} />
+                        <Info label="Departemen" value={ticket.department} />
                         <Info
                             label="Dibuat"
                             value={formatDateTime(ticket.created_at)}
@@ -123,42 +163,27 @@ export default function AdminTicketShow({
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-2">
                         <Info
-                            label="Target respons"
-                            value={`${sla.response_hours} jam`}
+                            label="Laporan masuk"
+                            value={formatDateTime(sla.reported_at)}
                         />
                         <Info
-                            label="Batas respons"
-                            value={formatDateTime(sla.response_due_at)}
+                            label="Waktu selesai"
+                            value={
+                                sla.completed_at
+                                    ? formatDateTime(sla.completed_at)
+                                    : 'Belum selesai'
+                            }
                         />
                         <Info
-                            label="Respons pertama"
-                            value={formatDateTime(sla.responded_at)}
+                            label="Durasi total"
+                            value={formatDuration(sla.duration_minutes)}
                         />
-                        <Info
-                            label="Target penyelesaian"
-                            value={`${sla.resolution_hours} jam`}
-                        />
-                        <Info
-                            label="Batas penyelesaian"
-                            value={formatDateTime(sla.resolution_due_at)}
-                        />
-                        <div className="flex flex-wrap items-center gap-2">
-                            {sla.response_overdue && (
-                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-950 dark:text-red-200">
-                                    Respons terlambat
-                                </span>
-                            )}
-                            {sla.resolution_overdue && (
-                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-950 dark:text-red-200">
-                                    Penyelesaian terlambat
-                                </span>
-                            )}
-                            {!sla.response_overdue &&
-                                !sla.resolution_overdue && (
-                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                                        Dalam SLA
-                                    </span>
-                                )}
+                        <div className="flex items-center">
+                            <span
+                                className={`rounded-full px-2 py-0.5 text-xs font-medium ${currentSlaStatus.className}`}
+                            >
+                                {currentSlaStatus.label}
+                            </span>
                         </div>
                     </CardContent>
                 </Card>

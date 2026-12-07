@@ -82,31 +82,35 @@ class TicketSla
     }
 
     /**
-     * Build a serializable SLA summary for the admin ticket detail page.
+     * Build the SLA status and completion duration for the admin ticket detail page.
      *
      * @return array{
-     *     response_due_at: string,
-     *     resolution_due_at: string,
-     *     response_hours: int,
-     *     resolution_hours: int,
-     *     responded_at: string|null,
-     *     response_overdue: bool,
-     *     resolution_overdue: bool
+     *     reported_at: string,
+     *     completed_at: string|null,
+     *     duration_minutes: int|null,
+     *     status: 'met'|'not_met'|'within'
      * }
      */
     public function summary(Ticket $ticket): array
     {
-        $targets = $this->targets($ticket);
-        $respondedAt = $this->respondedAt($ticket);
+        $reportedAt = $this->createdAt($ticket);
+        $completedAt = $ticket->resolved_at ?? $ticket->closed_at;
+
+        if ($completedAt !== null) {
+            $status = $completedAt->greaterThan($this->resolutionDueAt($ticket)) ? 'not_met' : 'met';
+        } elseif (in_array($ticket->status, TicketStatus::activeStatuses(), true)) {
+            $status = $this->isResolutionOverdue($ticket) ? 'not_met' : 'within';
+        } else {
+            $status = 'not_met';
+        }
 
         return [
-            'response_due_at' => $this->responseDueAt($ticket)->toIso8601String(),
-            'resolution_due_at' => $this->resolutionDueAt($ticket)->toIso8601String(),
-            'response_hours' => $targets['response_hours'],
-            'resolution_hours' => $targets['resolution_hours'],
-            'responded_at' => $respondedAt?->toIso8601String(),
-            'response_overdue' => $this->isResponseOverdue($ticket),
-            'resolution_overdue' => $this->isResolutionOverdue($ticket),
+            'reported_at' => $reportedAt->toIso8601String(),
+            'completed_at' => $completedAt?->toIso8601String(),
+            'duration_minutes' => $completedAt === null
+                ? null
+                : intdiv($completedAt->getTimestamp() - $reportedAt->getTimestamp(), 60),
+            'status' => $status,
         ];
     }
 

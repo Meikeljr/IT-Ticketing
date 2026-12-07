@@ -20,7 +20,7 @@ test('the database seeder creates initial master data', function () {
     $this->seed();
 
     expect(Department::count())->toBeGreaterThan(0)
-        ->and(Location::count())->toBeGreaterThan(0)
+        ->and(Location::count())->toBe(0)
         ->and(Category::count())->toBeGreaterThan(0)
         ->and(Category::where('is_active', true)->count())->toBe(Category::count());
 });

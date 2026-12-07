@@ -158,8 +158,8 @@ export default function AdminReportsIndex({ report, months, years }: Props) {
                         items={report.categories}
                     />
                     <CountTable
-                        title="Tiket per Lokasi"
-                        items={report.locations}
+                        title="Tiket per Departemen"
+                        items={report.departments}
                     />
                 </div>
             </div>

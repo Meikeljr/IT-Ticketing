@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\User;
@@ -15,7 +16,7 @@ beforeEach(function () {
 });
 
 test('a user can upload attachments when creating a ticket', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->for(Department::factory())->create();
     $category = Category::factory()->create();
 
     $this->actingAs($user)->post(route('tickets.store'), [
@@ -112,7 +113,7 @@ test('an attachment cannot be downloaded through a different ticket', function (
 });
 
 test('unsupported attachment types are rejected', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->for(Department::factory())->create();
     $category = Category::factory()->create();
 
     $this->actingAs($user)->post(route('tickets.store'), [
@@ -128,7 +129,7 @@ test('unsupported attachment types are rejected', function () {
 });
 
 test('at most five attachments may be uploaded', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->for(Department::factory())->create();
     $category = Category::factory()->create();
 
     $attachments = collect(range(1, 6))

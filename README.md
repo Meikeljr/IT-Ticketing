@@ -94,6 +94,7 @@ kembali, dan tiket melewati SLA penyelesaian. Jalankan worker:
 
 ```bash
 php artisan queue:work
+php artisan queue:work --once -v
 ```
 
 Kegagalan Telegram dicatat pada tabel `notification_logs` dan tidak
@@ -147,6 +148,9 @@ tiket dari menu **Semua Tiket → Buat Tiket (laporan langsung)** di
 `/admin/tickets/create`. Admin memilih user pemilik tiket agar laporan muncul
 di halaman "Tiket Saya" milik user tersebut. Prioritas boleh diisi saat itu
 atau dikosongkan. Tiket yang diinput Admin tidak mengirim notifikasi Telegram.
+Jika terjadi salah input, Admin dapat menghapus tiket dari halaman detail;
+penghapusan permanen juga menghapus lampiran dan riwayat tiket serta membatalkan
+notifikasi yang belum terkirim.
 
 ## Lampiran Tiket
 
@@ -164,11 +168,14 @@ sekali dan hasilnya terlihat oleh Admin pada detail tiket internal.
 
 ## SLA dan Pengingat Keterlambatan
 
-Target respons/penyelesaian mengikuti prioritas tiket dan dapat ditimpa per
-kategori melalui menu master data. Batas waktu serta status keterlambatan
-tampil pada detail tiket Admin. Command berikut dijadwalkan setiap jam untuk
-mengirim satu pengingat Telegram per tiket aktif yang melewati SLA
-penyelesaian:
+Bagian SLA pada detail tiket Admin menampilkan waktu laporan masuk, waktu
+selesai, durasi total, dan status **Dalam SLA**, **Terpenuhi**, atau
+**Tidak terpenuhi**. Status penyelesaian mengikuti prioritas tiket dan dapat
+disesuaikan per kategori: tiket selesai dalam batas waktu berstatus
+**Terpenuhi**, tiket yang melewati batas berstatus **Tidak terpenuhi**, dan
+tiket aktif yang masih dalam batas berstatus **Dalam SLA**. Command berikut
+dijadwalkan setiap jam untuk mengirim satu pengingat Telegram per tiket aktif
+yang melewati SLA penyelesaian:
 
 ```bash
 php artisan tickets:send-sla-reminders
@@ -180,7 +187,7 @@ Pengingat tidak dikirim ulang sampai tiket dibuka kembali (`Reopened`).
 
 Menu **Laporan** (`/admin/reports`) menampilkan statistik bulan berjalan atau
 bulan lain: jumlah tiket dibuat/selesai/aktif, sebaran per status, kategori,
-dan lokasi, serta rata-rata waktu respons dan penyelesaian. Data yang sama
+dan departemen, serta rata-rata waktu respons dan penyelesaian. Data yang sama
 dirangkum pada dashboard Admin.
 
 - **Ekspor CSV**: `/admin/reports/export?year=2026&month=12`

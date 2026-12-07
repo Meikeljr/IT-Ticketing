@@ -58,9 +58,12 @@ hari) melalui command `tickets:close-resolved` yang dijadwalkan harian di
 akun Admin sebagai `changed_by`. Nilai `TICKETING_AUTO_CLOSE_DAYS=0` mematikan
 penutupan otomatis sehingga Admin menutup manual.
 
-Aksi penting di halaman Admin (status, prioritas, penugasan, penyelesaian)
-memakai konfirmasi sebelum dikirim. Kegagalan jaringan dan error server
-ditampilkan sebagai toast melalui `useFlashToast`.
+Aksi penting di halaman Admin (status, prioritas, penugasan, penyelesaian, dan
+penghapusan tiket) memakai konfirmasi sebelum dikirim. Penghapusan tiket
+bersifat permanen, termasuk lampiran dan riwayat, sedangkan log notifikasi
+yang telah terkirim tetap tersimpan tanpa tautan ke tiket. Notifikasi yang
+belum terkirim dibatalkan. Kegagalan jaringan dan error server ditampilkan
+melalui `useFlashToast`.
 
 ### 8. Retry notifikasi otomatis dan monitor Admin
 
@@ -123,11 +126,12 @@ Form rating tidak muncul lagi setelah tiket dinilai.
 ### 14. SLA dan pengingat keterlambatan
 
 Target SLA ditentukan dari prioritas tiket melalui `config/ticketing.php`
-(Critical 1/8 jam, High 4/24, Medium 8/48, Low 24/72 untuk respons/penyelesaian)
 dan dapat ditimpa per kategori melalui kolom `sla_response_hours` dan
-`sla_resolution_hours` pada master data kategori. `TicketSla` menghitung batas
-waktu, status respons pertama (transisi status pertama), dan keterlambatan;
-ringkasannya tampil pada detail tiket Admin. Command
+`sla_resolution_hours` pada master data kategori. Bagian SLA pada detail Admin
+menampilkan waktu laporan masuk, waktu selesai, durasi total, dan satu status:
+`Dalam SLA`, `Terpenuhi`, atau `Tidak terpenuhi`. Status selesai dihitung dari
+durasi laporan hingga selesai; tiket aktif yang belum melewati batas penyelesaian
+berstatus `Dalam SLA`. Command
 `tickets:send-sla-reminders` berjalan setiap jam, mengirim satu notifikasi
 Telegram `ticket.sla_overdue` per tiket aktif yang melewati batas penyelesaian,
 lalu mengisi `sla_reminded_at`. Penanda tersebut dikosongkan saat tiket dibuka
@@ -136,7 +140,7 @@ kembali agar pengingat baru dapat dikirim.
 ### 15. Laporan bulanan dan ekspor
 
 `TicketReport::forMonth()` menghasilkan ringkasan tiket bulan berjalan: total
-dibuat/selesai/aktif, jumlah per status/kategori/lokasi, serta rata-rata waktu
+dibuat/selesai/aktif, jumlah per status/kategori/departemen, serta rata-rata waktu
 respons (transisi status pertama) dan penyelesaian dalam jam. Dashboard Admin
 menampilkan ringkasan bulan berjalan, sedangkan halaman `/admin/reports`
 menyediakan pemilihan bulan/tahun, ekspor CSV
@@ -162,16 +166,18 @@ Sudah tersedia dan diuji:
 - Policy kepemilikan tiket dan pembatasan aksi internal.
 - Dashboard Admin dan User dengan ringkasan status.
 - Daftar tiket Admin dengan pencarian serta filter status, prioritas,
-  kategori, lokasi, dan rentang tanggal; daftar tiket milik User.
-- Form pembuatan tiket User (kategori, lokasi, deskripsi, informasi aset,
+  kategori, departemen, dan rentang tanggal; daftar tiket milik User.
+- Form pembuatan tiket User (kategori, departemen otomatis dari akun,
+  deskripsi, informasi aset,
   lampiran) dengan validasi server-side dan status awal `Open`.
 - Halaman detail tiket User (aktivitas publik, ringkasan penyelesaian, dan
   riwayat status) dan detail internal Admin.
 - Aksi Admin: ubah prioritas, transisi status tervalidasi, sinkronisasi
-  penugasan personel, aktivitas internal/publik, dan penyelesaian tiket.
+  penugasan personel, aktivitas internal/publik, penyelesaian, dan penghapusan
+  tiket beserta lampiran serta riwayatnya.
 - Input tiket manual oleh Admin atas nama user untuk laporan langsung ke IT.
-- CRUD master data (departemen, lokasi, kategori, personel IT) dan manajemen
-  akun User dengan aktivasi/nonaktif.
+- CRUD master data (departemen, kategori, personel IT) dan manajemen akun
+  User dengan departemen wajib serta aktivasi/nonaktif.
 - Notifikasi Telegram saat tiket baru dibuat, prioritas menjadi High/Critical,
   penugasan personel baru, tiket diselesaikan, dan tiket dibuka kembali;
   pesan tersimpan di `notification_logs` dan tautan mengarah ke detail Admin.
@@ -179,7 +185,7 @@ Sudah tersedia dan diuji:
 - Rating penyelesaian 1–5 beserta komentar dari pemilik tiket.
 - SLA per prioritas dengan override kategori, ringkasan SLA Admin, dan
   pengingat Telegram otomatis untuk tiket yang melewati batas penyelesaian.
-- Laporan bulanan per status/kategori/lokasi, analisis waktu respons dan
+- Laporan bulanan per status/kategori/departemen, analisis waktu respons dan
   penyelesaian, ekspor CSV, dan halaman cetak.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
 - Retry notifikasi gagal otomatis setiap jam dan halaman Admin Log Notifikasi.

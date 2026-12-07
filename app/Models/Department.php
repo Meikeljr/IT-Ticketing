@@ -28,4 +28,12 @@ class Department extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    /**
+     * @return HasMany<Ticket, $this>
+     */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
 }

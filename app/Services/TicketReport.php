@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Enums\TicketStatus;
 use App\Models\Category;
-use App\Models\Location;
+use App\Models\Department;
 use App\Models\Ticket;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,7 +40,7 @@ class TicketReport
      *     totals: array{created: int, resolved: int, active: int, response_measured: int, resolution_measured: int},
      *     statusCounts: array<int, array{value: string, label: string, count: int}>,
      *     categories: array<int, array{name: string, count: int}>,
-     *     locations: array<int, array{name: string, count: int}>,
+     *     departments: array<int, array{name: string, count: int}>,
      *     response: array{average_hours: float|null},
      *     resolution: array{average_hours: float|null}
      * }
@@ -103,7 +103,7 @@ class TicketReport
                 'count' => (int) ($statusCounts[$status->value] ?? 0),
             ], TicketStatus::cases()),
             'categories' => $this->categoryCounts($start, $end),
-            'locations' => $this->locationCounts($start, $end),
+            'departments' => $this->departmentCounts($start, $end),
             'response' => [
                 'average_hours' => $this->average($responseHours->all()),
             ],
@@ -133,18 +133,32 @@ class TicketReport
     /**
      * @return array<int, array{name: string, count: int}>
      */
-    private function locationCounts(Carbon $start, Carbon $end): array
+    private function departmentCounts(Carbon $start, Carbon $end): array
     {
-        return Location::query()
+        $departments = Department::query()
             ->withCount(['tickets' => fn (Builder $query) => $query
                 ->whereBetween('created_at', [$start, $end])])
             ->orderBy('name')
             ->get(['id', 'name'])
-            ->map(fn (Location $location): array => [
-                'name' => $location->name,
-                'count' => $location->tickets_count,
+            ->map(fn (Department $department): array => [
+                'name' => $department->name,
+                'count' => $department->tickets_count,
             ])
             ->all();
+
+        $unassignedCount = Ticket::query()
+            ->whereNull('department_id')
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
+        if ($unassignedCount > 0) {
+            $departments[] = [
+                'name' => __('Belum ditentukan'),
+                'count' => $unassignedCount,
+            ];
+        }
+
+        return $departments;
     }
 
     private function hoursBetween(?CarbonInterface $start, ?CarbonInterface $end): ?float

@@ -14,18 +14,17 @@ type ReporterOption = {
     id: number;
     name: string;
     email: string;
+    department: string;
 };
 
 type Props = {
     categories: TicketOption[];
-    locations: TicketOption[];
     users: ReporterOption[];
     priorities: TicketChoice[];
 };
 
 export default function AdminTicketCreate({
     categories,
-    locations,
     users,
     priorities,
 }: Props) {
@@ -69,7 +68,8 @@ export default function AdminTicketCreate({
                                     </option>
                                     {users.map((user) => (
                                         <option key={user.id} value={user.id}>
-                                            {user.name} — {user.email}
+                                            {user.name} — {user.department} —{' '}
+                                            {user.email}
                                         </option>
                                     ))}
                                 </select>
@@ -127,29 +127,6 @@ export default function AdminTicketCreate({
                                     ))}
                                 </select>
                                 <InputError message={errors.priority} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="location_id">
-                                    Lokasi/unit kerja
-                                </Label>
-                                <select
-                                    id="location_id"
-                                    name="location_id"
-                                    defaultValue=""
-                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-                                >
-                                    <option value="">Tidak ditentukan</option>
-                                    {locations.map((location) => (
-                                        <option
-                                            key={location.id}
-                                            value={location.id}
-                                        >
-                                            {location.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError message={errors.location_id} />
                             </div>
 
                             <div className="grid gap-2">

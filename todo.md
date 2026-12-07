@@ -34,6 +34,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat migration/penyesuaian `users` dengan role `admin` dan `user`.
 - [x] Buat migration `it_personnel`.
 - [x] Buat migration `tickets`.
+- [x] Tambahkan `department_id` pada `tickets`; diisi otomatis dari departemen pembuat tiket.
 - [x] Buat migration `ticket_assignments`.
 - [x] Buat migration `ticket_activities`.
 - [x] Buat migration `ticket_resolutions`.
@@ -45,7 +46,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat model dan relasi Eloquent.
 - [x] Buat seeder untuk satu akun Admin bersama.
 - [x] Buat seeder untuk tiga personel IT.
-- [x] Buat seeder kategori, lokasi, dan departemen contoh.
+- [x] Buat seeder kategori dan departemen contoh. (data lokasi tidak lagi di-seed)
 - [x] Uji migration fresh dan seeding.
 
 ## 2. Autentikasi dan Hak Akses
@@ -59,6 +60,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Batasi User agar tidak dapat membaca data penugasan.
 - [x] Batasi User agar hanya dapat membaca aktivitas `public`.
 - [x] Buat manajemen akun User oleh Admin.
+- [x] Wajibkan departemen pada akun User.
 - [x] Implementasikan aktivasi/nonaktif akun.
 - [x] Uji akses langsung melalui URL dan request HTTP, bukan hanya tampilan UI.
 - [x] Pastikan password di-hash dan validasi login aman.
@@ -66,7 +68,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 ## 3. Master Data Admin
 
 - [x] Buat CRUD departemen.
-- [x] Buat CRUD lokasi.
+- [x] Buat CRUD lokasi. (kemudian dihapus dari master data; tabel `locations` dipertahankan hanya untuk data tiket lama)
 - [x] Buat CRUD kategori masalah.
 - [x] Buat CRUD personel IT.
 - [x] Pastikan data personel IT bukan akun login.
@@ -82,7 +84,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Tambahkan field kategori.
 - [x] Tambahkan field judul. (diisi otomatis dari ringkasan deskripsi; field judul dihapus dari form User)
 - [x] Tambahkan field deskripsi.
-- [x] Tambahkan field lokasi/unit kerja.
+- [x] Tambahkan field lokasi/unit kerja. (diganti departemen otomatis dari akun User; lokasi tidak lagi dipilih pada form)
 - [x] Tambahkan field informasi perangkat/aset (opsional).
 - [x] Tambahkan validasi server-side.
 - [x] Buat generator nomor tiket unik, misalnya `IT-YYYY-000001`.
@@ -105,7 +107,8 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Tambahkan filter status.
 - [x] Tambahkan filter prioritas.
 - [x] Tambahkan filter kategori.
-- [x] Tambahkan filter lokasi.
+- [x] Tambahkan filter departemen. (menggantikan filter lokasi)
+- [x] Izinkan Admin menghapus tiket yang salah dibuat secara permanen, termasuk lampiran dan riwayatnya.
 - [x] Tambahkan filter rentang tanggal.
 - [x] Buat aksi perubahan prioritas.
 - [x] Buat aksi perubahan status.
@@ -166,7 +169,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat service untuk mengirim pesan Telegram.
 - [x] Buat job/queue untuk pengiriman notifikasi.
 - [x] Kirim notifikasi ketika tiket baru dibuat.
-- [x] Sertakan nomor tiket, judul, kategori, lokasi, dan waktu.
+- [x] Sertakan nomor tiket, judul, kategori, departemen, dan waktu.
 - [x] Sertakan tautan tiket Admin jika aplikasi dapat diakses dari jaringan tujuan.
 - [x] Catat hasil pengiriman ke `notification_logs`.
 - [x] Tangani kegagalan API dan sediakan mekanisme retry.
@@ -218,7 +221,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Uji akses User ke route Admin.
 - [x] Uji manipulasi ID tiket pada URL/request. (policy kepemilikan diuji)
 - [x] Uji kebocoran field internal pada JSON/API. (props Inertia User diuji)
-- [x] Uji validasi input. (upload file ditunda bersama lampiran)
+- [x] Uji validasi input. (termasuk validasi lampiran: tipe, ukuran, dan jumlah berkas)
 - [x] Uji kegagalan Telegram.
 - [x] Uji queue worker dan retry. (retry diuji; worker belum dijalankan di server)
 - [x] Uji backup dan restore database. (command `backup:database` + panduan restore di README)
@@ -249,7 +252,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] SLA berdasarkan kategori/prioritas. (target respons & penyelesaian per prioritas, override per kategori)
 - [x] Pengingat tiket yang terlalu lama terbuka. (`tickets:send-sla-reminders`, sekali per tiket)
 - [x] Dashboard statistik bulanan. (ringkasan bulan berjalan + halaman laporan)
-- [x] Laporan jumlah tiket per kategori/lokasi/status.
+- [x] Laporan jumlah tiket per kategori/departemen/status.
 - [x] Analisis waktu respons dan waktu penyelesaian. (rata-rata jam per periode)
 - [x] Ekspor laporan ke Excel/PDF. (CSV + halaman cetak HTML tanpa dependensi baru)
 - [x] Riwayat notifikasi yang lebih lengkap. (monitor `/admin/notifications`, multi-event, retry per baris)
