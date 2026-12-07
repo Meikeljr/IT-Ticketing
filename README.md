@@ -9,7 +9,7 @@ Dokumen kebutuhan ada di `prd.md`, checklist pengembangan di `todo.md`.
 | --- | --- |
 | PHP | 8.5 |
 | Laravel | 13.45 |
-| Database | SQLite (pengembangan), MySQL (deployment) |
+| Database | MySQL 8.4 (pengembangan dan deployment); test suite memakai SQLite `:memory:` |
 | Frontend | React 19 + Inertia v3 + TypeScript + Tailwind CSS v4 |
 | Autentikasi | Laravel Fortify (login/logout, reset password) |
 | Testing | Pest |
@@ -20,9 +20,12 @@ Dokumen kebutuhan ada di `prd.md`, checklist pengembangan di `todo.md`.
 
 ## Instalasi
 
+Siapkan database MySQL terlebih dahulu (lihat bagian **Database**), lalu:
+
 ```bash
 composer install
 cp .env.example .env
+# sesuaikan DB_HOST, DB_DATABASE, DB_USERNAME, dan DB_PASSWORD di .env
 php artisan key:generate
 php artisan migrate --seed
 npm install
@@ -62,10 +65,26 @@ TICKETING_ADMIN_PASSWORD=
 Jika `TICKETING_ADMIN_PASSWORD` kosong, nilai default `password` digunakan.
 Ganti password setelah login pertama.
 
-## Database MySQL
+## Database
 
-Pengembangan saat ini memakai SQLite agar bisa langsung dijalankan. Untuk
-MySQL, ubah `.env`:
+Aplikasi memakai MySQL. Buat database dan user khusus aplikasi (root MySQL
+Ubuntu biasanya memakai `auth_socket`, sehingga perlu `sudo mysql`):
+
+```sql
+CREATE DATABASE ticketing_it
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'ticketing'@'localhost' IDENTIFIED BY 'password-kuat';
+CREATE USER 'ticketing'@'127.0.0.1' IDENTIFIED BY 'password-kuat';
+
+GRANT ALL PRIVILEGES ON ticketing_it.* TO 'ticketing'@'localhost';
+GRANT ALL PRIVILEGES ON ticketing_it.* TO 'ticketing'@'127.0.0.1';
+
+FLUSH PRIVILEGES;
+```
+
+Sesuaikan `.env`:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -73,10 +92,12 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=ticketing_it
 DB_USERNAME=ticketing
-DB_PASSWORD=secret
+DB_PASSWORD="password-kuat"
 ```
 
-Lalu jalankan `php artisan migrate --seed`.
+Lalu jalankan `php artisan migrate --seed`. Test suite tetap memakai SQLite
+`:memory:` melalui `phpunit.xml`, sehingga tidak membutuhkan database MySQL
+terpisah.
 
 ## Notifikasi Telegram
 
@@ -117,8 +138,12 @@ Riwayat pengiriman dan tombol kirim ulang tersedia di halaman Admin
 
 ## Backup dan Restore Database
 
-SQLite dibackup secara konsisten memakai `VACUUM INTO` (aman meski aplikasi
-sedang berjalan). Snapshot disimpan di `storage/app/backups`:
+Command `backup:database` membuat snapshot sesuai driver koneksi aktif:
+
+- MySQL memakai `mysqldump` dan menghasilkan `ticketing-YYYYmmdd-HHmmss.sql`.
+- SQLite memakai `VACUUM INTO` dan menghasilkan `ticketing-YYYYmmdd-HHmmss.sqlite`.
+
+Snapshot disimpan di `storage/app/backups`:
 
 ```bash
 php artisan backup:database
@@ -131,8 +156,18 @@ php artisan backup:database --keep=7 --path=/path/backup
 ```
 
 `--keep` membatasi jumlah snapshot terbaru yang disimpan (default 7, `0` =
-simpan semua). Untuk memulihkan, hentikan aplikasi dan worker, lalu ganti file
-database aktif dengan snapshot:
+simpan semua, berlaku untuk kedua format). Untuk memulihkan MySQL, hentikan
+aplikasi dan worker, lalu impor snapshot:
+
+```bash
+php artisan down
+mysql -h 127.0.0.1 -u ticketing -p ticketing_it \
+    < storage/app/backups/ticketing-YYYYmmdd-HHmmss.sql
+php artisan up
+php artisan migrate:status
+```
+
+Untuk SQLite, ganti file database aktif dengan snapshot `.sqlite`:
 
 ```bash
 php artisan down

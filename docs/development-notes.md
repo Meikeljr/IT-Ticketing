@@ -12,12 +12,13 @@ fondasi autentikasi dan layout yang sudah teruji tanpa manfaat fungsional.
 **Keputusan:** mempertahankan React/Inertia. Tailwind tetap dipakai. Alpine.js
 tidak diperlukan karena interaksi ditangani React.
 
-### 2. SQLite untuk pengembangan, MySQL untuk deployment
+### 2. MySQL untuk pengembangan dan deployment
 
-Server MySQL tersedia, tetapi kredensial root tidak dapat diakses tanpa sudo.
-Fondasi dikerjakan dengan SQLite agar dapat langsung dijalankan dan diuji.
-Migration tidak memakai fitur khusus SQLite sehingga dapat dipindahkan ke MySQL
-dengan mengubah `.env` dan menjalankan `migrate --seed`.
+Pengembangan sekarang memakai MySQL 8.4. Database `ticketing_it` dan user
+khusus aplikasi dibuat melalui `sudo mysql` karena root MySQL Ubuntu memakai
+`auth_socket`. Konfigurasi koneksi berada di `.env`, lalu skema dibuat dengan
+`migrate --seed`. Test suite tetap memakai SQLite `:memory:` melalui
+`phpunit.xml` agar cepat dan tidak bergantung pada server MySQL.
 
 ### 3. Fitur Fortify dikurangi
 
@@ -82,13 +83,16 @@ layout bersama (`errors/layout.blade.php`) memakai Tailwind yang sudah
 di-scan melalui `@source '../views'`. Tombol mengarah ke dashboard untuk user
 yang login dan ke halaman masuk untuk tamu.
 
-### 10. Backup database SQLite
+### 10. Backup database MySQL dan SQLite
 
-`backup:database` membuat snapshot konsisten dengan `VACUUM INTO` ke
-`storage/app/backups`, lalu membatasi jumlah snapshot terbaru melalui
-`--keep` (default 7). `VACUUM` tidak dapat berjalan di dalam transaksi, karena
-itu test memakai koneksi SQLite file terpisah, bukan `:memory:` milik suite.
-Prosedur restore didokumentasikan di README.
+`backup:database` membuat snapshot sesuai driver koneksi aktif: MySQL memakai
+`mysqldump` (`.sql`) dan SQLite memakai `VACUUM INTO` (`.sqlite`). Snapshot
+disimpan di `storage/app/backups`, lalu jumlah snapshot terbaru dibatasi
+melalui `--keep` (default 7). Kredensial MySQL ditulis ke file sementara
+bermode `0600` agar password tidak tampil di process list. `VACUUM` tidak
+dapat berjalan di dalam transaksi, karena itu test SQLite memakai koneksi file
+terpisah, bukan `:memory:` milik suite. Prosedur restore untuk kedua driver
+didokumentasikan di README.
 
 ### 11. Input tiket manual oleh Admin
 
@@ -189,7 +193,7 @@ Sudah tersedia dan diuji:
   penyelesaian, ekspor CSV, dan halaman cetak.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
 - Retry notifikasi gagal otomatis setiap jam dan halaman Admin Log Notifikasi.
-- Backup database SQLite dengan rotasi snapshot dan panduan restore.
+- Backup database MySQL/SQLite dengan rotasi snapshot dan panduan restore.
 - Halaman error global 403/404/419/429/500/503.
 - Konfirmasi aksi penting dan toast kegagalan jaringan/server.
 - Antarmuka tiket dan autentikasi berbahasa Indonesia.
@@ -202,7 +206,7 @@ Sudah tersedia dan diuji:
 
 Belum diimplementasikan (tahap berikutnya):
 
-- Deployment production, MySQL, dan pengujian server.
+- Deployment production dan pengujian server.
 
 ## Perintah Penting
 
