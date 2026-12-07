@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 
 test('backup:database creates a snapshot that contains the current data', function () {
     $directory = storage_path('framework/testing/backups-snapshot');
@@ -78,6 +79,47 @@ test('backup:database keeps only the requested number of snapshots', function ()
 
     DB::purge('backup_prune');
     File::delete($database);
+    File::deleteDirectory($directory);
+});
+
+test('backup:database dumps mysql connections using mysqldump', function () {
+    $directory = storage_path('framework/testing/backups-mysql');
+
+    File::deleteDirectory($directory);
+
+    config(['database.connections.backup_mysql' => [
+        'driver' => 'mysql',
+        'host' => '127.0.0.1',
+        'port' => '3306',
+        'database' => 'ticketing_it',
+        'username' => 'ticketing',
+        'password' => 'secret',
+    ]]);
+
+    Process::fake(['*' => Process::result("-- mysql dump\n")]);
+
+    $this->artisan('backup:database', [
+        '--connection' => 'backup_mysql',
+        '--path' => $directory,
+        '--keep' => 0,
+    ])->assertSuccessful();
+
+    $snapshots = File::glob($directory.'/ticketing-*.sql');
+
+    expect($snapshots)->toHaveCount(1)
+        ->and(File::get($snapshots[0]))->toBe("-- mysql dump\n");
+
+    Process::assertRan(function ($process): bool {
+        $command = is_array($process->command)
+            ? implode(' ', $process->command)
+            : (string) $process->command;
+
+        return str_contains($command, 'mysqldump')
+            && str_contains($command, '--no-tablespaces')
+            && str_contains($command, 'ticketing_it');
+    });
+
+    DB::purge('backup_mysql');
     File::deleteDirectory($directory);
 });
 

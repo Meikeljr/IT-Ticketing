@@ -99,7 +99,7 @@ export default function AdminTicketsIndex({
                     />
                     <Button asChild>
                         <Link href={adminTicketsCreate()}>
-                            Buat Tiket (laporan langsung)
+                            Buat Tiket
                         </Link>
                     </Button>
                 </div>

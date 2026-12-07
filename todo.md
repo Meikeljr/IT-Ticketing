@@ -19,9 +19,9 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [ ] Tentukan target deployment (server perusahaan/VPS/lokal).
 - [x] Siapkan repository Git.
 - [x] Buat proyek Laravel. (sudah tersedia dan diverifikasi)
-- [ ] Konfigurasi `.env` untuk MySQL. (sementara memakai SQLite)
-- [ ] Buat database MySQL.
-- [x] Jalankan migration awal Laravel. (SQLite)
+- [x] Konfigurasi `.env` untuk MySQL. (MySQL 8.4 lokal, database `ticketing_it`)
+- [x] Buat database MySQL. (database dan user aplikasi sudah dibuat)
+- [x] Jalankan migration awal Laravel. (SQLite, lalu MySQL 8.4)
 - [x] Siapkan Tailwind CSS dan frontend. (React/Inertia; lihat `docs/development-notes.md`)
 - [x] Buat layout utama dan desain responsif.
 - [x] Buat halaman error/empty state yang konsisten. (empty state tabel sudah ada; halaman error 403/404/419/429/500/503 sudah ada)
@@ -47,7 +47,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Buat seeder untuk satu akun Admin bersama.
 - [x] Buat seeder untuk tiga personel IT.
 - [x] Buat seeder kategori dan departemen contoh. (data lokasi tidak lagi di-seed)
-- [x] Uji migration fresh dan seeding.
+- [x] Uji migration fresh dan seeding. (SQLite dan MySQL 8.4)
 
 ## 2. Autentikasi dan Hak Akses
 
@@ -224,7 +224,7 @@ pembagian kerja dilakukan internal oleh Admin/Tim IT.
 - [x] Uji validasi input. (termasuk validasi lampiran: tipe, ukuran, dan jumlah berkas)
 - [x] Uji kegagalan Telegram.
 - [x] Uji queue worker dan retry. (retry diuji; worker belum dijalankan di server)
-- [x] Uji backup dan restore database. (command `backup:database` + panduan restore di README)
+- [x] Uji backup dan restore database. (command `backup:database` untuk SQLite/MySQL + panduan restore di README)
 
 ## 12. Deployment dan Operasional
 

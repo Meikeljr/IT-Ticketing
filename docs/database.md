@@ -121,5 +121,5 @@ Ticket      belongsTo User(creator), Category, Department, Location (legacy)
 - Penghapusan tiket oleh Admin bersifat permanen: lampiran, rating, aktivitas,
   penugasan, resolusi, dan riwayat status ikut terhapus. Log notifikasi yang
   sudah terkirim dipertahankan dengan `ticket_id` menjadi null.
-- MySQL belum dikonfigurasi pada lingkungan pengembangan; skema dirancang
-  kompatibel dengan MySQL dan SQLite.
+- Lingkungan pengembangan memakai MySQL 8.4; test suite memakai SQLite
+  `:memory:`. Skema tetap kompatibel dengan keduanya.
