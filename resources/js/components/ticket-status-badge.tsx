@@ -10,8 +10,6 @@ const statusStyles: Record<string, string> = {
     resolved:
         'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
     closed: 'border-transparent bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200',
-    reopened:
-        'border-transparent bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
 };
 
 export function TicketStatusBadge({

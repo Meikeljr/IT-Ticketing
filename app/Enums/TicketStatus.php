@@ -9,7 +9,6 @@ enum TicketStatus: string
     case Pending = 'pending';
     case Resolved = 'resolved';
     case Closed = 'closed';
-    case Reopened = 'reopened';
 
     public function label(): string
     {
@@ -19,7 +18,6 @@ enum TicketStatus: string
             self::Pending => 'Pending',
             self::Resolved => 'Resolved',
             self::Closed => 'Closed',
-            self::Reopened => 'Reopened',
         };
     }
 
@@ -30,7 +28,7 @@ enum TicketStatus: string
      */
     public static function activeStatuses(): array
     {
-        return [self::Open, self::InProgress, self::Pending, self::Reopened];
+        return [self::Open, self::InProgress, self::Pending];
     }
 
     /**
@@ -44,9 +42,8 @@ enum TicketStatus: string
             self::Open => [self::InProgress, self::Pending, self::Resolved, self::Closed],
             self::InProgress => [self::Pending, self::Resolved, self::Closed],
             self::Pending => [self::InProgress, self::Resolved, self::Closed],
-            self::Resolved => [self::Closed, self::Reopened],
-            self::Closed => [self::Reopened],
-            self::Reopened => [self::InProgress, self::Pending, self::Resolved, self::Closed],
+            self::Resolved => [self::Closed],
+            self::Closed => [],
         };
     }
 

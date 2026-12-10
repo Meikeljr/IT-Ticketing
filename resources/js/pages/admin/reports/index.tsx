@@ -5,6 +5,8 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useInertiaLoading } from '@/hooks/use-inertia-loading';
 import {
     exportMethod as exportReport,
     index as reportsIndex,
@@ -21,6 +23,7 @@ type Props = {
 export default function AdminReportsIndex({ report, months, years }: Props) {
     const [month, setMonth] = useState(report.period.month);
     const [year, setYear] = useState(report.period.year);
+    const isLoading = useInertiaLoading();
     const responseAverage = report.response.average_hours;
     const resolutionAverage = report.resolution.average_hours;
 
@@ -45,13 +48,19 @@ export default function AdminReportsIndex({ report, months, years }: Props) {
                     />
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" asChild>
-                            <a href={exportReport.url({ query: { month, year } })}>
+                            <a
+                                href={exportReport.url({
+                                    query: { month, year },
+                                })}
+                            >
                                 Ekspor CSV
                             </a>
                         </Button>
                         <Button variant="outline" asChild>
                             <a
-                                href={printReport.url({ query: { month, year } })}
+                                href={printReport.url({
+                                    query: { month, year },
+                                })}
                                 target="_blank"
                                 rel="noreferrer"
                             >
@@ -78,7 +87,7 @@ export default function AdminReportsIndex({ report, months, years }: Props) {
                                     onChange={(event) =>
                                         setMonth(Number(event.target.value))
                                     }
-                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     {months.map((option) => (
                                         <option
@@ -98,7 +107,7 @@ export default function AdminReportsIndex({ report, months, years }: Props) {
                                     onChange={(event) =>
                                         setYear(Number(event.target.value))
                                     }
-                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     {years.map((option) => (
                                         <option key={option} value={option}>
@@ -113,36 +122,49 @@ export default function AdminReportsIndex({ report, months, years }: Props) {
                 </Card>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <SummaryCard
-                        label="Tiket dibuat"
-                        value={report.totals.created.toString()}
-                    />
-                    <SummaryCard
-                        label="Tiket selesai"
-                        value={report.totals.resolved.toString()}
-                    />
-                    <SummaryCard
-                        label="Tiket aktif"
-                        value={report.totals.active.toString()}
-                    />
-                    <SummaryCard
-                        label="Rata-rata respons"
-                        value={
-                            responseAverage === null
-                                ? '-'
-                                : `${responseAverage} jam`
-                        }
-                        hint={`${report.totals.response_measured} tiket terukur`}
-                    />
-                    <SummaryCard
-                        label="Rata-rata penyelesaian"
-                        value={
-                            resolutionAverage === null
-                                ? '-'
-                                : `${resolutionAverage} jam`
-                        }
-                        hint={`${report.totals.resolution_measured} tiket terukur`}
-                    />
+                    {isLoading ? (
+                        Array.from({ length: 5 }).map((_, index) => (
+                            <Card key={index}>
+                                <CardContent className="space-y-2 pt-6">
+                                    <Skeleton className="h-3 w-24" />
+                                    <Skeleton className="h-7 w-20" />
+                                </CardContent>
+                            </Card>
+                        ))
+                    ) : (
+                        <>
+                            <SummaryCard
+                                label="Tiket dibuat"
+                                value={report.totals.created.toString()}
+                            />
+                            <SummaryCard
+                                label="Tiket selesai"
+                                value={report.totals.resolved.toString()}
+                            />
+                            <SummaryCard
+                                label="Tiket aktif"
+                                value={report.totals.active.toString()}
+                            />
+                            <SummaryCard
+                                label="Rata-rata respons"
+                                value={
+                                    responseAverage === null
+                                        ? '-'
+                                        : `${responseAverage} jam`
+                                }
+                                hint={`${report.totals.response_measured} tiket terukur`}
+                            />
+                            <SummaryCard
+                                label="Rata-rata penyelesaian"
+                                value={
+                                    resolutionAverage === null
+                                        ? '-'
+                                        : `${resolutionAverage} jam`
+                                }
+                                hint={`${report.totals.resolution_measured} tiket terukur`}
+                            />
+                        </>
+                    )}
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-2">
@@ -152,14 +174,17 @@ export default function AdminReportsIndex({ report, months, years }: Props) {
                             name: status.label,
                             count: status.count,
                         }))}
+                        isLoading={isLoading}
                     />
                     <CountTable
                         title="Tiket per Kategori"
                         items={report.categories}
+                        isLoading={isLoading}
                     />
                     <CountTable
                         title="Tiket per Departemen"
                         items={report.departments}
+                        isLoading={isLoading}
                     />
                 </div>
             </div>
@@ -177,7 +202,7 @@ function SummaryCard({
     hint?: string;
 }) {
     return (
-        <Card>
+        <Card className="card-hover">
             <CardContent className="space-y-1 pt-6">
                 <p className="text-xs font-medium text-muted-foreground">
                     {label}
@@ -194,9 +219,11 @@ function SummaryCard({
 function CountTable({
     title,
     items,
+    isLoading = false,
 }: {
     title: string;
     items: TicketCountItem[];
+    isLoading?: boolean;
 }) {
     const total = items.reduce((sum, item) => sum + item.count, 0);
 
@@ -206,7 +233,13 @@ function CountTable({
                 <CardTitle>{title}</CardTitle>
             </CardHeader>
             <CardContent>
-                {items.length === 0 ? (
+                {isLoading ? (
+                    <div className="space-y-3 py-1" aria-hidden="true">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                            <Skeleton key={index} className="h-4 w-full" />
+                        ))}
+                    </div>
+                ) : items.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         Belum ada data.
                     </p>
@@ -224,7 +257,7 @@ function CountTable({
                             {items.map((item) => (
                                 <tr
                                     key={item.name}
-                                    className="border-b last:border-0"
+                                    className="border-b transition-colors duration-150 last:border-0 hover:bg-muted/40"
                                 >
                                     <td className="py-2">{item.name}</td>
                                     <td className="py-2 text-right">

@@ -39,19 +39,32 @@ test('an admin can change the ticket status and it is recorded', function () {
 
 test('an invalid status transition is rejected', function () {
     $admin = User::factory()->admin()->create();
-    $ticket = Ticket::factory()->status(TicketStatus::Open)->create();
+    $ticket = Ticket::factory()->status(TicketStatus::Closed)->create();
 
     $this->actingAs($admin)
         ->patch(route('admin.tickets.status', $ticket), [
-            'status' => TicketStatus::Reopened->value,
+            'status' => TicketStatus::InProgress->value,
         ])
         ->assertSessionHasErrors('status');
 
-    expect($ticket->refresh()->status)->toBe(TicketStatus::Open)
+    expect($ticket->refresh()->status)->toBe(TicketStatus::Closed)
         ->and($ticket->statusHistories()->count())->toBe(0);
 });
 
-test('resolving, closing, and reopening set the matching timestamps', function () {
+test('the reopened status is no longer accepted', function () {
+    $admin = User::factory()->admin()->create();
+    $ticket = Ticket::factory()->status(TicketStatus::Resolved)->create();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.tickets.status', $ticket), [
+            'status' => 'reopened',
+        ])
+        ->assertSessionHasErrors('status');
+
+    expect($ticket->refresh()->status)->toBe(TicketStatus::Resolved);
+});
+
+test('resolving and closing set the matching timestamps', function () {
     $admin = User::factory()->admin()->create();
     $ticket = Ticket::factory()->status(TicketStatus::InProgress)->create();
 
@@ -78,17 +91,6 @@ test('resolving, closing, and reopening set the matching timestamps', function (
     expect($ticket->status)->toBe(TicketStatus::Closed)
         ->and($ticket->resolved_at?->equalTo($resolvedAt))->toBeTrue()
         ->and($ticket->closed_at)->not->toBeNull();
-
-    $this->actingAs($admin)
-        ->patch(route('admin.tickets.status', $ticket), [
-            'status' => TicketStatus::Reopened->value,
-        ])
-        ->assertRedirect();
-
-    $ticket->refresh();
-    expect($ticket->status)->toBe(TicketStatus::Reopened)
-        ->and($ticket->resolved_at)->toBeNull()
-        ->and($ticket->closed_at)->toBeNull();
 });
 
 test('an admin can change the ticket priority without adding status history', function () {
@@ -345,7 +347,7 @@ test('resolving a ticket validates input and rejects non-admin users', function 
         ->and($ticket->resolutions()->count())->toBe(0);
 });
 
-test('a ticket supports the full lifecycle and keeps earlier resolutions when reopened', function () {
+test('a ticket supports the full lifecycle and keeps its resolution history', function () {
     $admin = User::factory()->admin()->create();
     $ticket = Ticket::factory()->status(TicketStatus::Open)->create();
     $personnel = ItPersonnel::factory()->create(['name' => 'Citra']);
@@ -373,34 +375,15 @@ test('a ticket supports the full lifecycle and keeps earlier resolutions when re
         ])
         ->assertRedirect();
 
-    expect($ticket->refresh()->status)->toBe(TicketStatus::Closed)
-        ->and($ticket->closed_at)->not->toBeNull();
-
-    $this->actingAs($admin)
-        ->patch(route('admin.tickets.status', $ticket), [
-            'status' => TicketStatus::Reopened->value,
-            'note' => 'Kendala muncul kembali.',
-        ])
-        ->assertRedirect();
-
     $ticket->refresh();
 
-    expect($ticket->status)->toBe(TicketStatus::Reopened)
-        ->and($ticket->resolved_at)->toBeNull()
-        ->and($ticket->closed_at)->toBeNull()
-        ->and($ticket->resolutions()->count())->toBe(1);
-
-    $this->actingAs($admin)
-        ->post(route('admin.tickets.resolve', $ticket), [
-            'resolved_by' => $personnel->id,
-            'resolution_notes' => 'Penyelesaian kedua.',
-        ])
-        ->assertRedirect();
-
-    expect($ticket->refresh()->status)->toBe(TicketStatus::Resolved)
+    expect($ticket->status)->toBe(TicketStatus::Closed)
+        ->and($ticket->resolved_at)->not->toBeNull()
+        ->and($ticket->closed_at)->not->toBeNull()
+        ->and($ticket->resolutions()->count())->toBe(1)
         ->and($ticket->resolutions()->orderBy('id')->pluck('resolution_notes')->all())
-        ->toBe(['Penyelesaian pertama.', 'Penyelesaian kedua.'])
-        ->and($ticket->statusHistories()->count())->toBe(7);
+        ->toBe(['Penyelesaian pertama.'])
+        ->and($ticket->statusHistories()->count())->toBe(5);
 });
 
 test('an admin can delete a ticket and clean up its attachments', function () {

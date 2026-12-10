@@ -30,11 +30,7 @@ import {
     update as updateItPersonnel,
 } from '@/routes/admin/it-personnel';
 import { index as adminMasterDataIndex } from '@/routes/admin/master-data';
-import type {
-    CategoryItem,
-    DepartmentItem,
-    ItPersonnelItem,
-} from '@/types';
+import type { CategoryItem, DepartmentItem, ItPersonnelItem } from '@/types';
 
 type Props = {
     departments: DepartmentItem[];
@@ -95,15 +91,20 @@ export default function AdminMasterDataIndex({
                     ))}
                 </div>
 
-                {activeTab === 'categories' && (
-                    <CategoriesSection categories={categories} />
-                )}
-                {activeTab === 'departments' && (
-                    <DepartmentsSection departments={departments} />
-                )}
-                {activeTab === 'personnel' && (
-                    <PersonnelSection itPersonnel={itPersonnel} />
-                )}
+                <div
+                    key={activeTab}
+                    className="animate-in duration-200 fade-in-0 slide-in-from-bottom-1"
+                >
+                    {activeTab === 'categories' && (
+                        <CategoriesSection categories={categories} />
+                    )}
+                    {activeTab === 'departments' && (
+                        <DepartmentsSection departments={departments} />
+                    )}
+                    {activeTab === 'personnel' && (
+                        <PersonnelSection itPersonnel={itPersonnel} />
+                    )}
+                </div>
             </div>
         </>
     );
@@ -204,7 +205,7 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                                         event.target.value,
                                     )
                                 }
-                                className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             />
                             <InputError
                                 message={createForm.errors.description}
@@ -245,9 +246,7 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                                     min={1}
                                     max={720}
                                     placeholder="Mengikuti prioritas"
-                                    value={
-                                        createForm.data.sla_resolution_hours
-                                    }
+                                    value={createForm.data.sla_resolution_hours}
                                     onChange={(event) =>
                                         createForm.setData(
                                             'sla_resolution_hours',
@@ -319,7 +318,10 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                                     </tr>
                                 ) : (
                                     categories.map((category) => (
-                                        <tr key={category.id}>
+                                        <tr
+                                            key={category.id}
+                                            className="transition-colors duration-150 hover:bg-muted/40"
+                                        >
                                             <td className="px-3 py-2.5">
                                                 <p className="font-medium">
                                                     {category.name}
@@ -410,7 +412,7 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                                         event.target.value,
                                     )
                                 }
-                                className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             />
                             <InputError message={editForm.errors.description} />
                         </div>
@@ -434,9 +436,7 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                                     }
                                 />
                                 <InputError
-                                    message={
-                                        editForm.errors.sla_response_hours
-                                    }
+                                    message={editForm.errors.sla_response_hours}
                                 />
                             </div>
                             <div className="grid gap-2">
@@ -486,7 +486,10 @@ function CategoriesSection({ categories }: { categories: CategoryItem[] }) {
                             >
                                 Batal
                             </Button>
-                            <Button type="submit" disabled={editForm.processing}>
+                            <Button
+                                type="submit"
+                                disabled={editForm.processing}
+                            >
                                 {editForm.processing && <Spinner />}
                                 Simpan Perubahan
                             </Button>
@@ -606,7 +609,10 @@ function DepartmentsSection({
                                     </tr>
                                 ) : (
                                     departments.map((department) => (
-                                        <tr key={department.id}>
+                                        <tr
+                                            key={department.id}
+                                            className="transition-colors duration-150 hover:bg-muted/40"
+                                        >
                                             <td className="px-3 py-2.5 font-medium">
                                                 {department.name}
                                             </td>
@@ -679,7 +685,10 @@ function DepartmentsSection({
                             >
                                 Batal
                             </Button>
-                            <Button type="submit" disabled={editForm.processing}>
+                            <Button
+                                type="submit"
+                                disabled={editForm.processing}
+                            >
                                 {editForm.processing && <Spinner />}
                                 Simpan Perubahan
                             </Button>
@@ -820,7 +829,10 @@ function PersonnelSection({ itPersonnel }: { itPersonnel: ItPersonnelItem[] }) {
                                     </tr>
                                 ) : (
                                     itPersonnel.map((person) => (
-                                        <tr key={person.id}>
+                                        <tr
+                                            key={person.id}
+                                            className="transition-colors duration-150 hover:bg-muted/40"
+                                        >
                                             <td className="px-3 py-2.5 font-medium">
                                                 {person.name}
                                             </td>
@@ -910,7 +922,10 @@ function PersonnelSection({ itPersonnel }: { itPersonnel: ItPersonnelItem[] }) {
                             >
                                 Batal
                             </Button>
-                            <Button type="submit" disabled={editForm.processing}>
+                            <Button
+                                type="submit"
+                                disabled={editForm.processing}
+                            >
                                 {editForm.processing && <Spinner />}
                                 Simpan Perubahan
                             </Button>

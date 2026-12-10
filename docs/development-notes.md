@@ -37,6 +37,8 @@ aktif.
 
 ### 5. Notifikasi Telegram
 
+- Hanya tiket baru yang memicu notifikasi Telegram; perubahan status,
+  prioritas, penugasan, penyelesaian, dan pengingat SLA tidak mengirim pesan.
 - Pengiriman lewat job antrean.
 - Job menangkap seluruh exception dan mencatat status `failed`, sehingga
   kegagalan Telegram tidak membatalkan tiket.
@@ -127,7 +129,7 @@ satu kali per tiket di `ticket_ratings` dan hanya pemilik tiket yang boleh
 mengirimkannya; Admin dapat melihat hasilnya pada halaman detail internal.
 Form rating tidak muncul lagi setelah tiket dinilai.
 
-### 14. SLA dan pengingat keterlambatan
+### 14. SLA
 
 Target SLA ditentukan dari prioritas tiket melalui `config/ticketing.php`
 dan dapat ditimpa per kategori melalui kolom `sla_response_hours` dan
@@ -135,11 +137,8 @@ dan dapat ditimpa per kategori melalui kolom `sla_response_hours` dan
 menampilkan waktu laporan masuk, waktu selesai, durasi total, dan satu status:
 `Dalam SLA`, `Terpenuhi`, atau `Tidak terpenuhi`. Status selesai dihitung dari
 durasi laporan hingga selesai; tiket aktif yang belum melewati batas penyelesaian
-berstatus `Dalam SLA`. Command
-`tickets:send-sla-reminders` berjalan setiap jam, mengirim satu notifikasi
-Telegram `ticket.sla_overdue` per tiket aktif yang melewati batas penyelesaian,
-lalu mengisi `sla_reminded_at`. Penanda tersebut dikosongkan saat tiket dibuka
-kembali agar pengingat baru dapat dikirim.
+berstatus `Dalam SLA`. Pengingat keterlambatan tidak dikirim melalui Telegram;
+informasi SLA hanya ditampilkan pada halaman detail tiket Admin.
 
 ### 15. Laporan bulanan dan ekspor
 
@@ -158,7 +157,7 @@ Excel/PDF.
   IT.
 - Format nomor tiket mengikuti contoh PRD `IT-2026-000001`.
 - Tiket `Resolved` ditutup otomatis setelah 7 hari, kecuali dikonfigurasi lain
-  atau dinonaktifkan; status `Closed` dan `Reopened` tersedia di enum dan skema.
+  atau dinonaktifkan; status `Closed` tersedia di enum dan skema.
 - Tautan Telegram mengarah ke halaman detail tiket Admin.
 
 ## Status Implementasi
@@ -182,13 +181,11 @@ Sudah tersedia dan diuji:
 - Input tiket manual oleh Admin atas nama user untuk laporan langsung ke IT.
 - CRUD master data (departemen, kategori, personel IT) dan manajemen akun
   User dengan departemen wajib serta aktivasi/nonaktif.
-- Notifikasi Telegram saat tiket baru dibuat, prioritas menjadi High/Critical,
-  penugasan personel baru, tiket diselesaikan, dan tiket dibuka kembali;
-  pesan tersimpan di `notification_logs` dan tautan mengarah ke detail Admin.
+- Notifikasi Telegram hanya saat tiket baru dibuat oleh User; pesan tersimpan
+  di `notification_logs` dan tautan mengarah ke detail Admin.
 - Lampiran tiket privat dengan unduhan terotorisasi dan batas jumlah/ukuran.
 - Rating penyelesaian 1–5 beserta komentar dari pemilik tiket.
-- SLA per prioritas dengan override kategori, ringkasan SLA Admin, dan
-  pengingat Telegram otomatis untuk tiket yang melewati batas penyelesaian.
+- SLA per prioritas dengan override kategori dan ringkasan SLA Admin.
 - Laporan bulanan per status/kategori/departemen, analisis waktu respons dan
   penyelesaian, ekspor CSV, dan halaman cetak.
 - Penutupan otomatis tiket `Resolved` setelah grace period, dijadwalkan harian.
@@ -200,7 +197,7 @@ Sudah tersedia dan diuji:
 - Pengujian: role, kepemilikan tiket, filter admin, seeder, nomor tiket,
   pembuatan tiket, lampiran, detail User vs Admin, kebocoran data internal,
   siklus status penuh, penugasan, aktivitas, penyelesaian, penutupan otomatis,
-  kegagalan Telegram, notifikasi multi-event, retry, backup, halaman error,
+  kegagalan Telegram, notifikasi tiket baru, retry, backup, halaman error,
   monitor notifikasi, input tiket oleh Admin, rating, SLA, laporan bulanan, dan
   manajemen master data/user.
 

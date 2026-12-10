@@ -5,14 +5,19 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { index as ticketsIndex, store } from '@/routes/tickets';
-import type { TicketOption } from '@/types';
+import type { TicketChoice, TicketOption } from '@/types';
 
 type Props = {
     categories: TicketOption[];
     department: string | null;
+    priorities: TicketChoice[];
 };
 
-export default function UserTicketCreate({ categories, department }: Props) {
+export default function UserTicketCreate({
+    categories,
+    department,
+    priorities,
+}: Props) {
     return (
         <>
             <Head title="Buat Tiket" />
@@ -46,7 +51,7 @@ export default function UserTicketCreate({ categories, department }: Props) {
                                     name="category_id"
                                     required
                                     defaultValue=""
-                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="" disabled>
                                         Pilih kategori
@@ -61,6 +66,34 @@ export default function UserTicketCreate({ categories, department }: Props) {
                                     ))}
                                 </select>
                                 <InputError message={errors.category_id} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="priority">
+                                    Prioritas masalah (opsional)
+                                </Label>
+                                <select
+                                    id="priority"
+                                    name="priority"
+                                    defaultValue=""
+                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs transition-[border-color,box-shadow] duration-200 outline-none hover:border-ring/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                >
+                                    <option value="">Belum ditentukan</option>
+                                    {priorities.map((priority) => (
+                                        <option
+                                            key={priority.value}
+                                            value={priority.value}
+                                        >
+                                            {priority.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                    Pilih sesuai dampak kendala. Admin tetap
+                                    dapat menyesuaikan prioritas setelah tiket
+                                    diperiksa.
+                                </p>
+                                <InputError message={errors.priority} />
                             </div>
 
                             <div className="grid gap-2">
@@ -83,7 +116,7 @@ export default function UserTicketCreate({ categories, department }: Props) {
                                     maxLength={5000}
                                     rows={5}
                                     placeholder="Jelaskan kronologi, pesan error, dan dampak kendala."
-                                    className="flex min-h-28 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                    className="flex min-h-28 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 />
                                 <InputError message={errors.description} />
                             </div>
@@ -98,7 +131,7 @@ export default function UserTicketCreate({ categories, department }: Props) {
                                     maxLength={2000}
                                     rows={3}
                                     placeholder="Contoh: Laptop inventaris IT-001, Windows 11."
-                                    className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                    className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 />
                                 <InputError
                                     message={errors.asset_information}
@@ -114,12 +147,12 @@ export default function UserTicketCreate({ categories, department }: Props) {
                                     name="attachments[]"
                                     type="file"
                                     multiple
-                                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                    className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    Maksimal 5 berkas, masing-masing 5 MB. Format:
-                                    JPG, PNG, PDF, DOC/DOCX, XLS/XLSX, TXT, atau
-                                    ZIP.
+                                    Maksimal 5 berkas, masing-masing 5 MB.
+                                    Format: JPG, PNG, PDF, DOC/DOCX, XLS/XLSX,
+                                    TXT, atau ZIP.
                                 </p>
                                 <InputError message={errors.attachments} />
                                 <InputError message={errors['attachments.0']} />

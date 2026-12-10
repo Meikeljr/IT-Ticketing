@@ -1,7 +1,9 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { Pagination } from '@/components/pagination';
+import { TableSkeleton } from '@/components/table-skeleton';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -14,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useInertiaLoading } from '@/hooks/use-inertia-loading';
 import {
     index as adminUsersIndex,
     store as adminUsersStore,
@@ -32,7 +35,11 @@ type Props = {
     departments: TicketOption[];
 };
 
-export default function AdminUsersIndex({ users, filters, departments }: Props) {
+export default function AdminUsersIndex({
+    users,
+    filters,
+    departments,
+}: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
     const [departmentId, setDepartmentId] = useState(
@@ -40,6 +47,7 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
     );
     const [createOpen, setCreateOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
+    const isLoading = useInertiaLoading();
 
     const createForm = useForm({
         name: '',
@@ -125,7 +133,11 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
 
     const handleToggleActive = (user: ManagedUser) => {
         const action = user.is_active ? 'nonaktifkan' : 'aktifkan';
-        if (!window.confirm(`Apakah Anda yakin ingin me-${action} akun ${user.name}?`)) {
+        if (
+            !window.confirm(
+                `Apakah Anda yakin ingin me-${action} akun ${user.name}?`,
+            )
+        ) {
             return;
         }
 
@@ -223,7 +235,10 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
                 </form>
 
                 <div className="overflow-x-auto rounded-xl border">
-                    <table className="w-full min-w-[760px] text-sm">
+                    <table
+                        className="w-full min-w-[760px] text-sm"
+                        aria-busy={isLoading}
+                    >
                         <thead className="bg-muted/50 text-left">
                             <tr>
                                 <th className="px-4 py-3 font-medium">Nama</th>
@@ -241,7 +256,9 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {users.data.length === 0 ? (
+                            {isLoading ? (
+                                <TableSkeleton columns={6} />
+                            ) : users.data.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={6}
@@ -252,7 +269,10 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
                                 </tr>
                             ) : (
                                 users.data.map((user) => (
-                                    <tr key={user.id}>
+                                    <tr
+                                        key={user.id}
+                                        className="transition-colors duration-150 hover:bg-muted/40"
+                                    >
                                         <td className="px-4 py-3 font-medium">
                                             {user.name}
                                         </td>
@@ -307,38 +327,7 @@ export default function AdminUsersIndex({ users, filters, departments }: Props) 
                     </table>
                 </div>
 
-                {users.last_page > 1 && (
-                    <nav
-                        className="flex flex-wrap items-center gap-1"
-                        aria-label="Pagination"
-                    >
-                        {users.links.map((link, index) =>
-                            link.url ? (
-                                <Link
-                                    key={index}
-                                    href={link.url}
-                                    preserveScroll
-                                    className={`rounded-md border px-3 py-1 text-sm ${
-                                        link.active
-                                            ? 'bg-primary text-primary-foreground'
-                                            : ''
-                                    }`}
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                />
-                            ) : (
-                                <span
-                                    key={index}
-                                    className="rounded-md border px-3 py-1 text-sm text-muted-foreground opacity-50"
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                />
-                            ),
-                        )}
-                    </nav>
-                )}
+                <Pagination pagination={users} />
             </div>
 
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>

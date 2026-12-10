@@ -5,14 +5,14 @@ Dokumen kebutuhan ada di `prd.md`, checklist pengembangan di `todo.md`.
 
 ## Stack
 
-| Komponen | Versi / Pilihan |
-| --- | --- |
-| PHP | 8.5 |
-| Laravel | 13.45 |
-| Database | MySQL 8.4 (pengembangan dan deployment); test suite memakai SQLite `:memory:` |
-| Frontend | React 19 + Inertia v3 + TypeScript + Tailwind CSS v4 |
-| Autentikasi | Laravel Fortify (login/logout, reset password) |
-| Testing | Pest |
+| Komponen    | Versi / Pilihan                                                               |
+| ----------- | ----------------------------------------------------------------------------- |
+| PHP         | 8.5                                                                           |
+| Laravel     | 13.45                                                                         |
+| Database    | MySQL 8.4 (pengembangan dan deployment); test suite memakai SQLite `:memory:` |
+| Frontend    | React 19 + Inertia v3 + TypeScript + Tailwind CSS v4                          |
+| Autentikasi | Laravel Fortify (login/logout, reset password)                                |
+| Testing     | Pest                                                                          |
 
 > Catatan: PRD merekomendasikan Blade, tetapi proyek awal sudah berupa
 > Laravel React Starter Kit yang berfungsi penuh. Keputusan mempertahankan
@@ -50,8 +50,8 @@ npm run dev
 Seeder membuat **satu akun Admin bersama** dan **tiga data personel IT**
 (personel bukan akun login).
 
-| Peran | Email | Password |
-| --- | --- | --- |
+| Peran | Email                  | Password   |
+| ----- | ---------------------- | ---------- |
 | Admin | `admin@ticketing.test` | `password` |
 
 Ubah kredensial melalui variabel `.env` berikut sebelum menjalankan seeder:
@@ -109,9 +109,9 @@ TELEGRAM_CHAT_ID=...
 ```
 
 Pengiriman dilakukan oleh job antrean `SendTelegramTicketNotification`.
-Notifikasi dikirim saat tiket baru dibuat, prioritas berubah menjadi
-High/Critical, personel baru ditugaskan, tiket diselesaikan, tiket dibuka
-kembali, dan tiket melewati SLA penyelesaian. Jalankan worker:
+Notifikasi hanya dikirim saat tiket baru dibuat oleh User. Perubahan
+prioritas, penugasan personel, penyelesaian tiket, dan pengingat SLA tidak
+mengirim notifikasi Telegram. Jalankan worker:
 
 ```bash
 php artisan queue:work
@@ -201,22 +201,16 @@ Setelah tiket `Resolved` atau `Closed`, pemilik tiket dapat memberi rating 1–5
 dan komentar opsional pada halaman detail tiket. Rating hanya dapat dikirim
 sekali dan hasilnya terlihat oleh Admin pada detail tiket internal.
 
-## SLA dan Pengingat Keterlambatan
+## SLA
 
 Bagian SLA pada detail tiket Admin menampilkan waktu laporan masuk, waktu
 selesai, durasi total, dan status **Dalam SLA**, **Terpenuhi**, atau
 **Tidak terpenuhi**. Status penyelesaian mengikuti prioritas tiket dan dapat
 disesuaikan per kategori: tiket selesai dalam batas waktu berstatus
 **Terpenuhi**, tiket yang melewati batas berstatus **Tidak terpenuhi**, dan
-tiket aktif yang masih dalam batas berstatus **Dalam SLA**. Command berikut
-dijadwalkan setiap jam untuk mengirim satu pengingat Telegram per tiket aktif
-yang melewati SLA penyelesaian:
-
-```bash
-php artisan tickets:send-sla-remindersx
-```
-
-Pengingat tidak dikirim ulang sampai tiket dibuka kembali (`Reopened`).
+tiket aktif yang masih dalam batas berstatus **Dalam SLA**. Status ini hanya
+ditampilkan di halaman Admin; pengingat keterlambatan tidak dikirim melalui
+Telegram.
 
 ## Laporan Bulanan
 
@@ -267,7 +261,7 @@ app/Models/                 Model Eloquent dan relasi
 app/Http/Controllers/       Dashboard, Admin\TicketController, User\TicketController
 app/Http/Middleware/        EnsureUserHasRole, EnsureUserIsActive
 app/Policies/               TicketPolicy (kepemilikan dan aksi internal)
-app/Services/               TicketCreator, TicketEventNotifier, TicketSla, TicketReport, TelegramNotifier
+app/Services/               TicketCreator, TicketSla, TicketReport, TelegramNotifier
 app/Jobs/                   SendTelegramTicketNotification
 database/migrations/        Skema 13 tabel ticketing
 database/seeders/           Admin, personel IT, master data

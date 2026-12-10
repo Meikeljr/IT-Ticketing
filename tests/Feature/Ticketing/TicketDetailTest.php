@@ -121,7 +121,7 @@ test('an admin sees the full internal ticket detail', function () {
         );
 });
 
-test('an admin can see reopen transitions on a resolved ticket', function () {
+test('a resolved ticket only offers closing as the next status', function () {
     $admin = User::factory()->admin()->create();
     $ticket = Ticket::factory()->status(TicketStatus::Resolved)->create();
 
@@ -130,8 +130,8 @@ test('an admin can see reopen transitions on a resolved ticket', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('canResolve', false)
-            ->where('availableStatuses.0.value', TicketStatus::Closed->value)
-            ->where('availableStatuses.1.value', TicketStatus::Reopened->value),
+            ->has('availableStatuses', 1)
+            ->where('availableStatuses.0.value', TicketStatus::Closed->value),
         );
 });
 

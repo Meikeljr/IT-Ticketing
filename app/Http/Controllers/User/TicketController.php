@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTicketRequest;
@@ -64,6 +65,13 @@ class TicketController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'department' => $user->department?->name,
+            'priorities' => array_map(
+                fn (TicketPriority $priority): array => [
+                    'value' => $priority->value,
+                    'label' => $priority->label(),
+                ],
+                TicketPriority::cases(),
+            ),
         ]);
     }
 
@@ -82,6 +90,9 @@ class TicketController extends Controller
             description: $request->string('description')->trim()->value(),
             assetInformation: $request->filled('asset_information')
                 ? $request->string('asset_information')->trim()->value()
+                : null,
+            priority: $request->filled('priority')
+                ? TicketPriority::from($request->string('priority')->value())
                 : null,
             activityNote: 'Tiket dibuat oleh pelapor.',
             attachments: $attachments,

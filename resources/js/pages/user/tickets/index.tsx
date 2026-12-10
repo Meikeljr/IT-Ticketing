@@ -1,8 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import { Pagination } from '@/components/pagination';
+import { TableSkeleton } from '@/components/table-skeleton';
 import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Button } from '@/components/ui/button';
+import { useInertiaLoading } from '@/hooks/use-inertia-loading';
 import {
     create as ticketCreate,
     index as ticketsIndex,
@@ -15,6 +18,8 @@ type Props = {
 };
 
 export default function UserTicketsIndex({ tickets }: Props) {
+    const isLoading = useInertiaLoading();
+
     return (
         <>
             <Head title="Tiket Saya" />
@@ -31,7 +36,10 @@ export default function UserTicketsIndex({ tickets }: Props) {
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border">
-                    <table className="w-full min-w-[640px] text-sm">
+                    <table
+                        className="w-full min-w-[640px] text-sm"
+                        aria-busy={isLoading}
+                    >
                         <thead className="bg-muted/50 text-left">
                             <tr>
                                 <th className="px-4 py-3 font-medium">Nomor</th>
@@ -48,7 +56,9 @@ export default function UserTicketsIndex({ tickets }: Props) {
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {tickets.data.length === 0 ? (
+                            {isLoading ? (
+                                <TableSkeleton columns={5} />
+                            ) : tickets.data.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={5}
@@ -59,7 +69,10 @@ export default function UserTicketsIndex({ tickets }: Props) {
                                 </tr>
                             ) : (
                                 tickets.data.map((ticket) => (
-                                    <tr key={ticket.id}>
+                                    <tr
+                                        key={ticket.id}
+                                        className="transition-colors duration-150 hover:bg-muted/40"
+                                    >
                                         <td className="px-4 py-3 font-mono text-xs">
                                             <Link
                                                 href={ticketShow(ticket.id)}
@@ -101,41 +114,6 @@ export default function UserTicketsIndex({ tickets }: Props) {
                 <Pagination pagination={tickets} />
             </div>
         </>
-    );
-}
-
-function Pagination({ pagination }: { pagination: Paginated<unknown> }) {
-    if (pagination.last_page <= 1) {
-        return null;
-    }
-
-    return (
-        <nav
-            className="flex flex-wrap items-center gap-1"
-            aria-label="Pagination"
-        >
-            {pagination.links.map((link, index) =>
-                link.url ? (
-                    <Link
-                        key={index}
-                        href={link.url}
-                        preserveScroll
-                        className={`rounded-md border px-3 py-1 text-sm ${
-                            link.active
-                                ? 'bg-primary text-primary-foreground'
-                                : ''
-                        }`}
-                        dangerouslySetInnerHTML={{ __html: link.label }}
-                    />
-                ) : (
-                    <span
-                        key={index}
-                        className="rounded-md border px-3 py-1 text-sm text-muted-foreground opacity-50"
-                        dangerouslySetInnerHTML={{ __html: link.label }}
-                    />
-                ),
-            )}
-        </nav>
     );
 }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\TicketPriority;
 use App\Models\Ticket;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -33,6 +34,7 @@ class StoreTicketRequest extends FormRequest
             ],
             'description' => ['required', 'string', 'max:5000'],
             'asset_information' => ['nullable', 'string', 'max:2000'],
+            'priority' => ['nullable', Rule::enum(TicketPriority::class)],
             'attachments' => ['nullable', 'array', 'max:5'],
             'attachments.*' => [
                 'file',

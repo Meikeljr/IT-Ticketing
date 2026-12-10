@@ -19,20 +19,20 @@ export function StatusSummary({
 }) {
     return (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
+            <Card className="card-hover">
                 <CardHeader>
                     <CardDescription>Total Tiket</CardDescription>
                     <CardTitle className="text-3xl">{totals.all}</CardTitle>
                 </CardHeader>
             </Card>
-            <Card>
+            <Card className="card-hover">
                 <CardHeader>
                     <CardDescription>Tiket Aktif</CardDescription>
                     <CardTitle className="text-3xl">{totals.active}</CardTitle>
                 </CardHeader>
             </Card>
             {statusCounts.slice(0, 2).map((status) => (
-                <Card key={status.value}>
+                <Card key={status.value} className="card-hover">
                     <CardHeader>
                         <CardDescription>{status.label}</CardDescription>
                         <CardTitle className="text-3xl">
@@ -55,7 +55,7 @@ export function StatusBreakdown({
             {statusCounts.map((status) => (
                 <div
                     key={status.value}
-                    className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+                    className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-[background-color,border-color,translate] duration-150 ease-out hover:-translate-y-0.5 hover:border-primary/30 hover:bg-muted/40 motion-reduce:translate-y-0"
                 >
                     <TicketStatusBadge
                         status={status.value}
@@ -93,7 +93,7 @@ export function RecentTickets({
                         {tickets.map((ticket) => (
                             <li
                                 key={ticket.id}
-                                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                                className="-mx-2 flex flex-col gap-2 rounded-lg px-2 py-3 transition-colors duration-150 hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
                             >
                                 <div className="min-w-0">
                                     <p className="font-mono text-xs text-muted-foreground">
@@ -136,7 +136,7 @@ export function TicketsLink({
     return (
         <Link
             href={href}
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            className="text-sm font-medium text-primary underline-offset-4 transition-colors duration-150 hover:text-primary/80 hover:underline"
         >
             {label}
         </Link>

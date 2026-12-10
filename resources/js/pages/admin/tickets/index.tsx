@@ -1,10 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { Pagination } from '@/components/pagination';
+import { TableSkeleton } from '@/components/table-skeleton';
 import { TicketPriorityBadge } from '@/components/ticket-priority-badge';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useInertiaLoading } from '@/hooks/use-inertia-loading';
 import { formatDateTime } from '@/lib/utils';
 import {
     create as adminTicketsCreate,
@@ -52,6 +55,7 @@ export default function AdminTicketsIndex({
     );
     const [dateFrom, setDateFrom] = useState(filters.date_from ?? '');
     const [dateTo, setDateTo] = useState(filters.date_to ?? '');
+    const isLoading = useInertiaLoading();
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -98,9 +102,7 @@ export default function AdminTicketsIndex({
                         description="Seluruh tiket yang dilaporkan ke tim IT."
                     />
                     <Button asChild>
-                        <Link href={adminTicketsCreate()}>
-                            Buat Tiket
-                        </Link>
+                        <Link href={adminTicketsCreate()}>Buat Tiket</Link>
                     </Button>
                 </div>
 
@@ -256,7 +258,10 @@ export default function AdminTicketsIndex({
                 </form>
 
                 <div className="overflow-x-auto rounded-xl border">
-                    <table className="w-full min-w-[880px] text-sm">
+                    <table
+                        className="w-full min-w-[880px] text-sm"
+                        aria-busy={isLoading}
+                    >
                         <thead className="bg-muted/50 text-left">
                             <tr>
                                 <th className="px-4 py-3 font-medium">Nomor</th>
@@ -282,7 +287,9 @@ export default function AdminTicketsIndex({
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {tickets.data.length === 0 ? (
+                            {isLoading ? (
+                                <TableSkeleton columns={8} />
+                            ) : tickets.data.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={8}
@@ -293,10 +300,15 @@ export default function AdminTicketsIndex({
                                 </tr>
                             ) : (
                                 tickets.data.map((ticket) => (
-                                    <tr key={ticket.id}>
+                                    <tr
+                                        key={ticket.id}
+                                        className="transition-colors duration-150 hover:bg-muted/40"
+                                    >
                                         <td className="px-4 py-3 font-mono text-xs">
                                             <Link
-                                                href={adminTicketShow(ticket.id)}
+                                                href={adminTicketShow(
+                                                    ticket.id,
+                                                )}
                                                 className="text-primary underline-offset-4 hover:underline"
                                             >
                                                 {ticket.ticket_number}
@@ -304,7 +316,9 @@ export default function AdminTicketsIndex({
                                         </td>
                                         <td className="px-4 py-3">
                                             <Link
-                                                href={adminTicketShow(ticket.id)}
+                                                href={adminTicketShow(
+                                                    ticket.id,
+                                                )}
                                                 className="underline-offset-4 hover:underline"
                                             >
                                                 {ticket.title}
@@ -344,41 +358,6 @@ export default function AdminTicketsIndex({
                 <Pagination pagination={tickets} />
             </div>
         </>
-    );
-}
-
-function Pagination({ pagination }: { pagination: Paginated<unknown> }) {
-    if (pagination.last_page <= 1) {
-        return null;
-    }
-
-    return (
-        <nav
-            className="flex flex-wrap items-center gap-1"
-            aria-label="Pagination"
-        >
-            {pagination.links.map((link, index) =>
-                link.url ? (
-                    <Link
-                        key={index}
-                        href={link.url}
-                        preserveScroll
-                        className={`rounded-md border px-3 py-1 text-sm ${
-                            link.active
-                                ? 'bg-primary text-primary-foreground'
-                                : ''
-                        }`}
-                        dangerouslySetInnerHTML={{ __html: link.label }}
-                    />
-                ) : (
-                    <span
-                        key={index}
-                        className="rounded-md border px-3 py-1 text-sm text-muted-foreground opacity-50"
-                        dangerouslySetInnerHTML={{ __html: link.label }}
-                    />
-                ),
-            )}
-        </nav>
     );
 }
 

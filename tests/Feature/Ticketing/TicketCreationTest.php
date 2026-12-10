@@ -2,6 +2,7 @@
 
 use App\Enums\ActivityVisibility;
 use App\Enums\NotificationStatus;
+use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Jobs\SendTelegramTicketNotification;
 use App\Models\Category;
@@ -26,6 +27,8 @@ test('the create page lists active categories and the authenticated user departm
             ->has('categories', 1)
             ->where('categories.0.name', 'Jaringan')
             ->where('department', 'Keuangan')
+            ->has('priorities', 4)
+            ->where('priorities.0.value', 'low')
             ->missing('locations'),
         );
 });
@@ -81,6 +84,21 @@ test('a user can create a ticket', function () {
     );
 });
 
+test('a user can set the initial ticket priority', function () {
+    Queue::fake();
+
+    $user = User::factory()->for(Department::factory())->create();
+    $category = Category::factory()->create();
+
+    $this->actingAs($user)->post(route('tickets.store'), [
+        'category_id' => $category->id,
+        'description' => 'Server ruang IT tidak dapat diakses sejak pagi.',
+        'priority' => TicketPriority::High->value,
+    ])->assertRedirect();
+
+    expect(Ticket::query()->sole()->priority)->toBe(TicketPriority::High);
+});
+
 test('asset information is optional and the ticket department comes from its owner', function () {
     Queue::fake();
 
@@ -109,10 +127,12 @@ test('ticket creation validates input and rejects inactive categories', function
         'category_id' => $inactiveCategory->id,
         'description' => '',
         'asset_information' => str_repeat('a', 2001),
+        'priority' => 'urgent',
     ])->assertSessionHasErrors([
         'category_id',
         'description',
         'asset_information',
+        'priority',
     ]);
 
     expect(Ticket::count())->toBe(0)

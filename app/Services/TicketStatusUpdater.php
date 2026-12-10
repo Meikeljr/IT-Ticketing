@@ -15,7 +15,7 @@ class TicketStatusUpdater
      * Move a ticket to a new status and record the change.
      *
      * Resolution and closure timestamps follow the status: they are set when
-     * the ticket is resolved or closed and cleared when it is reopened.
+     * the ticket is resolved or closed.
      *
      * @throws ValidationException
      */
@@ -37,7 +37,6 @@ class TicketStatusUpdater
                 'status' => $newStatus,
                 'resolved_at' => $this->resolvedAt($ticket, $newStatus),
                 'closed_at' => $this->closedAt($ticket, $newStatus),
-                'sla_reminded_at' => $this->slaRemindedAt($ticket, $newStatus),
             ])->save();
 
             $ticket->statusHistories()->create([
@@ -51,26 +50,15 @@ class TicketStatusUpdater
 
     private function resolvedAt(Ticket $ticket, TicketStatus $newStatus): ?DateTimeInterface
     {
-        return match ($newStatus) {
-            TicketStatus::Resolved => $ticket->resolved_at ?? now(),
-            TicketStatus::Reopened => null,
-            default => $ticket->resolved_at,
-        };
+        return $newStatus === TicketStatus::Resolved
+            ? $ticket->resolved_at ?? now()
+            : $ticket->resolved_at;
     }
 
     private function closedAt(Ticket $ticket, TicketStatus $newStatus): ?DateTimeInterface
     {
-        return match ($newStatus) {
-            TicketStatus::Closed => $ticket->closed_at ?? now(),
-            TicketStatus::Reopened => null,
-            default => $ticket->closed_at,
-        };
-    }
-
-    private function slaRemindedAt(Ticket $ticket, TicketStatus $newStatus): ?DateTimeInterface
-    {
-        return $newStatus === TicketStatus::Reopened
-            ? null
-            : $ticket->sla_reminded_at;
+        return $newStatus === TicketStatus::Closed
+            ? $ticket->closed_at ?? now()
+            : $ticket->closed_at;
     }
 }

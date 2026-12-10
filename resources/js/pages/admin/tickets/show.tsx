@@ -45,7 +45,8 @@ const slaStatusPresentation: Record<
 > = {
     met: {
         label: 'Terpenuhi',
-        className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+        className:
+            'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
     },
     not_met: {
         label: 'Tidak terpenuhi',
@@ -53,7 +54,8 @@ const slaStatusPresentation: Record<
     },
     within: {
         label: 'Dalam SLA',
-        className: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
+        className:
+            'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
     },
 };
 
@@ -124,7 +126,10 @@ export default function AdminTicketShow({
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-2">
                         <Info label="Pelapor" value={ticket.creator?.name} />
-                        <Info label="Email pelapor" value={ticket.creator?.email} />
+                        <Info
+                            label="Email pelapor"
+                            value={ticket.creator?.email}
+                        />
                         <Info label="Kategori" value={ticket.category} />
                         <Info label="Departemen" value={ticket.department} />
                         <Info
@@ -207,7 +212,7 @@ export default function AdminTicketShow({
                                                         availableStatuses[0]
                                                             .value
                                                     }
-                                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                    className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                                 >
                                                     {availableStatuses.map(
                                                         (status) => (
@@ -239,7 +244,7 @@ export default function AdminTicketShow({
                                                     rows={2}
                                                     maxLength={1000}
                                                     placeholder="Catatan internal untuk perubahan status."
-                                                    className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                    className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                                 />
                                                 <InputError
                                                     message={errors.note}
@@ -260,13 +265,13 @@ export default function AdminTicketShow({
                         </div>
 
                         <div className="space-y-3">
-                            <p className="text-sm font-medium">Ubah prioritas</p>
+                            <p className="text-sm font-medium">
+                                Ubah prioritas
+                            </p>
                             <Form
                                 {...adminTicketPriority.form(ticket.id)}
                                 onBefore={() =>
-                                    window.confirm(
-                                        'Ubah prioritas tiket ini?',
-                                    )
+                                    window.confirm('Ubah prioritas tiket ini?')
                                 }
                                 className="space-y-3"
                             >
@@ -284,7 +289,7 @@ export default function AdminTicketShow({
                                                 defaultValue={
                                                     ticket.priority ?? ''
                                                 }
-                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                             >
                                                 <option value="" disabled>
                                                     Pilih prioritas
@@ -322,7 +327,7 @@ export default function AdminTicketShow({
                         <CardTitle>Deskripsi Masalah</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="whitespace-pre-line text-sm">
+                        <p className="text-sm whitespace-pre-line">
                             {ticket.description}
                         </p>
                     </CardContent>
@@ -333,8 +338,9 @@ export default function AdminTicketShow({
                         <CardTitle>Informasi Perangkat/Aset</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="whitespace-pre-line text-sm">
-                            {ticket.asset_information ?? 'Tidak ada informasi aset.'}
+                        <p className="text-sm whitespace-pre-line">
+                            {ticket.asset_information ??
+                                'Tidak ada informasi aset.'}
                         </p>
                     </CardContent>
                 </Card>
@@ -372,7 +378,7 @@ export default function AdminTicketShow({
                                                 defaultValue={
                                                     itPersonnel[0]?.id ?? ''
                                                 }
-                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                             >
                                                 <option value="" disabled>
                                                     Pilih personel
@@ -402,7 +408,7 @@ export default function AdminTicketShow({
                                                 rows={3}
                                                 maxLength={5000}
                                                 placeholder="Jelaskan solusi yang diterapkan agar dapat dilihat pelapor."
-                                                className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                             />
                                             <InputError
                                                 message={
@@ -426,9 +432,9 @@ export default function AdminTicketShow({
                             </Form>
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                Tiket berstatus {ticket.status_label}. Buka
-                                kembali tiket terlebih dahulu jika perlu
-                                mencatat penyelesaian baru.
+                                Tiket berstatus {ticket.status_label}.
+                                Penyelesaian hanya dapat dicatat saat tiket
+                                masih aktif.
                             </p>
                         )}
 
@@ -455,7 +461,7 @@ export default function AdminTicketShow({
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="whitespace-pre-line text-sm">
+                                        <p className="text-sm whitespace-pre-line">
                                             {resolution.resolution_notes}
                                         </p>
                                     </li>
@@ -477,20 +483,29 @@ export default function AdminTicketShow({
                         ) : (
                             <ol className="space-y-3">
                                 {statusHistories.map((history) => (
-                                    <li key={history.id} className="space-y-1 text-sm">
+                                    <li
+                                        key={history.id}
+                                        className="space-y-1 text-sm"
+                                    >
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <span>
-                                                {history.old_status_label === null
+                                                {history.old_status_label ===
+                                                null
                                                     ? `Status awal: ${history.new_status_label}`
                                                     : `${history.old_status_label} → ${history.new_status_label}`}
                                             </span>
                                             <span className="text-xs text-muted-foreground">
-                                                {formatDateTime(history.created_at)}
+                                                {formatDateTime(
+                                                    history.created_at,
+                                                )}
                                             </span>
                                         </div>
                                         <p className="text-xs text-muted-foreground">
-                                            Diubah oleh {history.changed_by ?? '-'}
-                                            {history.note ? ` · ${history.note}` : ''}
+                                            Diubah oleh{' '}
+                                            {history.changed_by ?? '-'}
+                                            {history.note
+                                                ? ` · ${history.note}`
+                                                : ''}
                                         </p>
                                     </li>
                                 ))}

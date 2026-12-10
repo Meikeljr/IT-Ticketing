@@ -1,8 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 import Heading from '@/components/heading';
+import { Pagination } from '@/components/pagination';
+import { TableSkeleton } from '@/components/table-skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useInertiaLoading } from '@/hooks/use-inertia-loading';
 import { formatDateTime } from '@/lib/utils';
 import {
     index as adminNotificationsIndex,
@@ -37,6 +40,7 @@ export default function AdminNotificationsIndex({
     const [status, setStatus] = useState(filters.status ?? '');
     const [eventType, setEventType] = useState(filters.event_type ?? '');
     const [search, setSearch] = useState(filters.search ?? '');
+    const isLoading = useInertiaLoading();
 
     const submitFilters = (event: FormEvent) => {
         event.preventDefault();
@@ -185,7 +189,10 @@ export default function AdminNotificationsIndex({
                 </form>
 
                 <div className="overflow-x-auto rounded-xl border">
-                    <table className="w-full min-w-[900px] text-sm">
+                    <table
+                        className="w-full min-w-[900px] text-sm"
+                        aria-busy={isLoading}
+                    >
                         <thead className="bg-muted/50 text-left">
                             <tr>
                                 <th className="px-4 py-3 font-medium">Waktu</th>
@@ -206,7 +213,9 @@ export default function AdminNotificationsIndex({
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {logs.data.length === 0 ? (
+                            {isLoading ? (
+                                <TableSkeleton columns={7} />
+                            ) : logs.data.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={7}
@@ -217,7 +226,10 @@ export default function AdminNotificationsIndex({
                                 </tr>
                             ) : (
                                 logs.data.map((log) => (
-                                    <tr key={log.id}>
+                                    <tr
+                                        key={log.id}
+                                        className="transition-colors duration-150 hover:bg-muted/40"
+                                    >
                                         <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                                             {formatDateTime(log.created_at)}
                                         </td>
@@ -229,7 +241,8 @@ export default function AdminNotificationsIndex({
                                                     )}
                                                     className="font-medium text-primary hover:underline"
                                                 >
-                                                    {log.ticket_number ?? `#${log.ticket_id}`}
+                                                    {log.ticket_number ??
+                                                        `#${log.ticket_id}`}
                                                 </Link>
                                             ) : (
                                                 <span className="text-muted-foreground">
@@ -284,38 +297,7 @@ export default function AdminNotificationsIndex({
                     </table>
                 </div>
 
-                {logs.last_page > 1 && (
-                    <nav
-                        className="flex flex-wrap items-center gap-1"
-                        aria-label="Pagination"
-                    >
-                        {logs.links.map((link, index) =>
-                            link.url ? (
-                                <Link
-                                    key={index}
-                                    href={link.url}
-                                    preserveScroll
-                                    className={`rounded-md border px-3 py-1 text-sm ${
-                                        link.active
-                                            ? 'bg-primary text-primary-foreground'
-                                            : ''
-                                    }`}
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                />
-                            ) : (
-                                <span
-                                    key={index}
-                                    className="rounded-md border px-3 py-1 text-sm text-muted-foreground opacity-50"
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                />
-                            ),
-                        )}
-                    </nav>
-                )}
+                <Pagination pagination={logs} />
             </div>
         </>
     );
@@ -339,7 +321,9 @@ function SummaryCard({
     };
 
     return (
-        <div className={`rounded-xl border p-4 ${tones[tone]}`}>
+        <div
+            className={`rounded-xl border p-4 transition-[translate,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md motion-reduce:translate-y-0 ${tones[tone]}`}
+        >
             <p className="text-sm font-medium opacity-80">{label}</p>
             <p className="mt-1 text-2xl font-semibold">{value}</p>
         </div>

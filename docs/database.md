@@ -41,22 +41,22 @@ Nilai SLA pada kategori menimpa target default per prioritas.
 
 ### `tickets`
 
-| Kolom                      | Tipe            | Catatan                                                                   |
-| -------------------------- | --------------- | ------------------------------------------------------------------------- |
-| `id`                       | bigint          | PK                                                                        |
-| `ticket_number`            | string          | **unik**, format `IT-YYYY-NNNNNN`                                         |
-| `created_by`               | FK `users`      | restrict on delete                                                        |
-| `category_id`              | FK `categories` | restrict on delete                                                        |
-| `department_id`            | FK `departments`| nullable untuk tiket lama, restrict on delete                              |
-| `location_id`              | FK `locations`  | nullable, legacy untuk mempertahankan data tiket lama                      |
-| `title`                    | string          |                                                                           |
-| `description`              | text            |                                                                           |
-| `asset_information`        | text            | nullable                                                                  |
-| `priority`                 | string          | `low`, `medium`, `high`, `critical`, index                                |
-| `status`                   | string          | `open`, `in_progress`, `pending`, `resolved`, `closed`, `reopened`, index |
-| `resolved_at`, `closed_at` | timestamp       | nullable                                                                  |
-| `sla_reminded_at`          | timestamp       | nullable, penanda pengingat SLA sudah dikirim                             |
-| `created_at`               | timestamp       | index                                                                     |
+| Kolom                      | Tipe             | Catatan                                                       |
+| -------------------------- | ---------------- | ------------------------------------------------------------- |
+| `id`                       | bigint           | PK                                                            |
+| `ticket_number`            | string           | **unik**, format `IT-YYYY-NNNNNN`                             |
+| `created_by`               | FK `users`       | restrict on delete                                            |
+| `category_id`              | FK `categories`  | restrict on delete                                            |
+| `department_id`            | FK `departments` | nullable untuk tiket lama, restrict on delete                 |
+| `location_id`              | FK `locations`   | nullable, legacy untuk mempertahankan data tiket lama         |
+| `title`                    | string           |                                                               |
+| `description`              | text             |                                                               |
+| `asset_information`        | text             | nullable                                                      |
+| `priority`                 | string           | `low`, `medium`, `high`, `critical`, index                    |
+| `status`                   | string           | `open`, `in_progress`, `pending`, `resolved`, `closed`, index |
+| `resolved_at`, `closed_at` | timestamp        | nullable                                                      |
+| `sla_reminded_at`          | timestamp        | nullable, legacy penanda pengingat SLA                        |
+| `created_at`               | timestamp        | index                                                         |
 
 ### `ticket_assignments`
 
@@ -74,8 +74,8 @@ timestamps. Index `(ticket_id, visibility)`.
 ### `ticket_resolutions`
 
 `id`, `ticket_id` (FK, cascade), `resolved_by` (FK `it_personnel`),
-`resolution_notes`, `resolved_at`, timestamps. Satu tiket dapat memiliki
-beberapa resolusi (riwayat saat tiket dibuka kembali).
+`resolution_notes`, `resolved_at`, timestamps. Satu tiket menyimpan riwayat
+resolusinya.
 
 ### `ticket_status_histories`
 

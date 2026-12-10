@@ -60,6 +60,8 @@ notifikasi saling terhubung pada alur di atas.
 ## Notifikasi Telegram
 
 - Konfigurasi: `config/services.php` → `services.telegram.*` dari `.env`.
+- Hanya event `ticket.created` yang dikirim; perubahan status, prioritas,
+  penugasan, penyelesaian, dan pengingat SLA tidak membuat log notifikasi.
 - Service: `TelegramNotifier` memakai HTTP client dengan timeout.
 - Job: `SendTelegramTicketNotification` mencatat hasil ke
   `notification_logs` dan tidak melempar exception ke pemanggil.
