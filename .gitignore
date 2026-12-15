@@ -26,6 +26,9 @@ yarn-error.log
 /.idea
 /.nova
 /.vscode
+!/.vscode/
+/.vscode/*
+!/.vscode/settings.json
 /.zed
 /.agents
 /.amp

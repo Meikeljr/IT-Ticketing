@@ -124,7 +124,7 @@ function NavigationItem({
                     asChild
                     isActive={isActive}
                     className={cn(
-                        'min-h-11 rounded-full text-sidebar-foreground/75 data-[active=true]:text-sidebar-accent-foreground',
+                        'sidebar-glass-item min-h-11 rounded-full px-3 text-sidebar-foreground/80 data-[active=true]:text-primary-foreground',
                         (item.badge !== undefined || item.subItems?.length) &&
                             'pr-8',
                     )}
@@ -164,7 +164,7 @@ function NavigationItem({
                                                 subItem.href,
                                                 page.url,
                                             )}
-                                            className="min-h-11"
+                                            className="min-h-10 rounded-full px-3 text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground"
                                         >
                                             <Link
                                                 href={subItem.href}

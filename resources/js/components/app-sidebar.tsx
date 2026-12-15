@@ -162,14 +162,14 @@ export function AppSidebar() {
 
     return (
         <>
-            <Sidebar collapsible="icon" variant="floating">
-                <SidebarHeader className="gap-3 px-3 pt-3">
+            <Sidebar collapsible="icon" variant="floating" className="sidebar-floating-frame">
+                <SidebarHeader className="gap-3 px-3 pb-2 pt-4">
                     <SidebarMenu>
                         <SidebarMenuItem className="flex items-center gap-1">
                             <SidebarMenuButton
                                 size="lg"
                                 asChild
-                                className="min-w-0 flex-1"
+                                className="min-w-0 flex-1 rounded-2xl px-2 py-1 hover:bg-sidebar-accent/70"
                             >
                                 <Link
                                     href={dashboard()}
@@ -195,7 +195,7 @@ export function AppSidebar() {
                     </SidebarMenu>
                 </SidebarHeader>
 
-                <SidebarContent className="gap-1 px-1">
+                <SidebarContent className="gap-1 px-2">
                     <SidebarGroup className="py-1">
                         {isExpanded ? (
                             <>
@@ -218,7 +218,7 @@ export function AppSidebar() {
                                             setSearch(event.target.value)
                                         }
                                         placeholder="Search..."
-                                        className="h-11 pr-12 pl-9"
+                                        className="sidebar-glass-search h-11 pr-12 pl-9 shadow-none placeholder:text-sidebar-foreground/50 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                                     />
                                     {search.length > 0 && (
                                         <button
@@ -228,7 +228,7 @@ export function AppSidebar() {
                                                 setSearch('');
                                                 searchInputRef.current?.focus();
                                             }}
-                                            className="absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                                            className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
                                         >
                                             <X
                                                 aria-hidden="true"
@@ -260,7 +260,7 @@ export function AppSidebar() {
                     <NavMain sections={navigationSections} search={search} />
                 </SidebarContent>
 
-                <SidebarFooter>
+                <SidebarFooter className="px-3 pb-3 pt-2">
                     <NavUser />
                 </SidebarFooter>
             </Sidebar>
@@ -290,7 +290,7 @@ function SidebarUtilityRail({
     return (
         <aside
             aria-label="Akses cepat"
-            className="hidden h-svh w-14 shrink-0 items-center justify-center py-4 md:flex"
+            className="hidden h-svh w-[4.25rem] shrink-0 items-center justify-center py-4 pr-3 md:flex"
         >
             <nav className="sidebar-utility-rail flex max-h-[calc(100svh-2rem)] w-12 flex-col items-center justify-between gap-2 overflow-y-auto rounded-full border p-1.5">
                 <div className="flex flex-col items-center gap-2">
@@ -328,9 +328,9 @@ function SidebarUtilityRail({
                                             : undefined
                                     }
                                     className={cn(
-                                        'inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-sidebar-foreground/75 transition-[background-color,color,transform] duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none active:scale-95',
+                                        'sidebar-utility-button inline-flex size-10 shrink-0 items-center justify-center focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none active:scale-95',
                                         isCurrentUrl(item.href) &&
-                                            'bg-sidebar-accent text-sidebar-primary',
+                                            'bg-primary text-primary-foreground',
                                     )}
                                 >
                                     <item.icon
@@ -358,9 +358,9 @@ function SidebarUtilityRail({
                                     : undefined
                             }
                             className={cn(
-                                'inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-sidebar-foreground/75 transition-[background-color,color,transform] duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none active:scale-95',
+                                'sidebar-utility-button inline-flex size-10 shrink-0 items-center justify-center focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none active:scale-95',
                                 isCurrentUrl(appearanceHref) &&
-                                    'bg-sidebar-accent text-sidebar-primary',
+                                    'bg-primary text-primary-foreground',
                             )}
                         >
                             <Settings2 aria-hidden="true" className="size-5" />
