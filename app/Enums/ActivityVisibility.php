@@ -11,7 +11,7 @@ enum ActivityVisibility: string
     {
         return match ($this) {
             self::Internal => 'Internal',
-            self::Public => 'Public',
+            self::Public => 'Publik',
         };
     }
 }

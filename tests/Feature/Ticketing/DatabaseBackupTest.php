@@ -1,86 +1,9 @@
 <?php
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
-
-test('backup:database creates a snapshot that contains the current data', function () {
-    $directory = storage_path('framework/testing/backups-snapshot');
-    $database = storage_path('framework/testing/backup-source.sqlite');
-
-    File::deleteDirectory($directory);
-    File::delete($database);
-    File::ensureDirectoryExists(dirname($database));
-    File::put($database, '');
-
-    config(['database.connections.backup_source' => [
-        'driver' => 'sqlite',
-        'database' => $database,
-        'prefix' => '',
-        'foreign_key_constraints' => true,
-    ]]);
-
-    DB::connection('backup_source')->statement(
-        'CREATE TABLE tickets (id INTEGER PRIMARY KEY, title TEXT NOT NULL)',
-    );
-    DB::connection('backup_source')->insert(
-        "INSERT INTO tickets (title) VALUES ('Tiket backup')",
-    );
-
-    $this->artisan('backup:database', [
-        '--connection' => 'backup_source',
-        '--path' => $directory,
-        '--keep' => 0,
-    ])->assertSuccessful();
-
-    $snapshots = File::glob($directory.'/ticketing-*.sqlite');
-
-    expect($snapshots)->toHaveCount(1);
-
-    $snapshot = new PDO('sqlite:'.$snapshots[0]);
-
-    expect($snapshot->query('SELECT title FROM tickets')->fetchColumn())
-        ->toBe('Tiket backup');
-
-    DB::purge('backup_source');
-    File::delete($database);
-    File::deleteDirectory($directory);
-});
-
-test('backup:database keeps only the requested number of snapshots', function () {
-    $directory = storage_path('framework/testing/backups-prune');
-    $database = storage_path('framework/testing/backup-source-prune.sqlite');
-
-    File::deleteDirectory($directory);
-    File::delete($database);
-    File::ensureDirectoryExists($directory);
-    File::put($database, '');
-    File::put($directory.'/ticketing-20200101-000000.sqlite', 'old');
-    File::put($directory.'/ticketing-20200102-000000.sqlite', 'old');
-
-    config(['database.connections.backup_prune' => [
-        'driver' => 'sqlite',
-        'database' => $database,
-        'prefix' => '',
-        'foreign_key_constraints' => true,
-    ]]);
-
-    DB::connection('backup_prune')->statement(
-        'CREATE TABLE tickets (id INTEGER PRIMARY KEY)',
-    );
-
-    $this->artisan('backup:database', [
-        '--connection' => 'backup_prune',
-        '--path' => $directory,
-        '--keep' => 2,
-    ])->assertSuccessful();
-
-    expect(File::glob($directory.'/ticketing-*.sqlite'))->toHaveCount(2);
-
-    DB::purge('backup_prune');
-    File::delete($database);
-    File::deleteDirectory($directory);
-});
 
 test('backup:database dumps mysql connections using mysqldump', function () {
     $directory = storage_path('framework/testing/backups-mysql');
@@ -115,6 +38,7 @@ test('backup:database dumps mysql connections using mysqldump', function () {
             : (string) $process->command;
 
         return str_contains($command, 'mysqldump')
+            && str_contains($command, '--defaults-extra-file=')
             && str_contains($command, '--no-tablespaces')
             && str_contains($command, 'ticketing_it');
     });
@@ -123,7 +47,38 @@ test('backup:database dumps mysql connections using mysqldump', function () {
     File::deleteDirectory($directory);
 });
 
-test('backup:database rejects connections that are not sqlite files', function () {
+test('backup:database keeps only the requested number of mysql snapshots', function () {
+    $directory = storage_path('framework/testing/backups-prune');
+
+    File::deleteDirectory($directory);
+    File::ensureDirectoryExists($directory);
+    File::put($directory.'/ticketing-20200101-000000.sql', 'old');
+    File::put($directory.'/ticketing-20200102-000000.sql', 'old');
+
+    config(['database.connections.backup_prune' => [
+        'driver' => 'mysql',
+        'host' => '127.0.0.1',
+        'port' => '3306',
+        'database' => 'ticketing_it',
+        'username' => 'ticketing',
+        'password' => 'secret',
+    ]]);
+
+    Process::fake(['*' => Process::result("-- mysql dump\n")]);
+
+    $this->artisan('backup:database', [
+        '--connection' => 'backup_prune',
+        '--path' => $directory,
+        '--keep' => 2,
+    ])->assertSuccessful();
+
+    expect(File::glob($directory.'/ticketing-*.sql'))->toHaveCount(2);
+
+    DB::purge('backup_prune');
+    File::deleteDirectory($directory);
+});
+
+test('backup:database rejects connections that are not mysql', function () {
     config(['database.connections.backup_memory' => [
         'driver' => 'sqlite',
         'database' => ':memory:',
@@ -134,4 +89,14 @@ test('backup:database rejects connections that are not sqlite files', function (
         ->assertFailed();
 
     DB::purge('backup_memory');
+});
+
+test('backup:database is scheduled daily in the application timezone', function () {
+    $event = collect(app(Schedule::class)->events())->first(
+        fn ($event): bool => str_contains((string) $event->command, 'backup:database'),
+    );
+
+    expect($event)->not->toBeNull()
+        ->and($event->expression)->toBe('0 1 * * *')
+        ->and($event->timezone)->toBe(config('app.timezone'));
 });

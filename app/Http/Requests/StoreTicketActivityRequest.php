@@ -26,7 +26,7 @@ class StoreTicketActivityRequest extends FormRequest
     {
         return [
             'it_personnel_id' => [
-                'required',
+                'nullable',
                 'integer',
                 Rule::exists('it_personnel', 'id')->where('is_active', true),
             ],

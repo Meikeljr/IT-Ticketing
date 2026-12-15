@@ -34,10 +34,10 @@ bukan bukti autentikasi individual.
 1. Route admin memakai middleware `auth`, `active`, dan `role:admin`.
 2. `TicketPolicy::view()` mengizinkan Admin atau pemilik tiket
    (`tickets.created_by`).
-3. `TicketPolicy` menolak User untuk `updateStatus`, `assign`,
-   `addActivity`, dan `resolve`.
-4. Controller User tidak pernah memuat relasi `assignments`, `activities`
-   internal, atau `resolutions` internal. Pemisahan dilakukan di query dan
+3. `TicketPolicy` menolak User untuk `updateStatus`, `addActivity`, dan
+   `resolve`.
+4. Controller User tidak pernah memuat identitas personel IT, catatan
+   internal, atau resolusi internal. Pemisahan dilakukan di query dan
    pembentukan props, bukan dengan menyembunyikan elemen UI.
 
 ## Alur Tiket (target)

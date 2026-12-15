@@ -4,7 +4,6 @@ use App\Enums\TicketStatus;
 use App\Models\ItPersonnel;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
-use App\Models\TicketAssignment;
 use App\Models\TicketResolution;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
@@ -24,7 +23,6 @@ test('a user can view their own ticket with public updates only', function () {
     TicketActivity::factory()->for($ticket)->create([
         'description' => 'Catatan internal rahasia.',
     ]);
-    TicketAssignment::factory()->for($ticket)->create();
     TicketResolution::factory()->for($ticket)->create([
         'resolution_notes' => 'Tinta dan driver printer sudah diperbarui.',
     ]);
@@ -89,9 +87,6 @@ test('an admin sees the full internal ticket detail', function () {
         'it_personnel_id' => $personnel->id,
         'description' => 'Catatan internal rahasia.',
     ]);
-    TicketAssignment::factory()->for($ticket)->create([
-        'it_personnel_id' => $personnel->id,
-    ]);
     TicketResolution::factory()->for($ticket)->create([
         'resolved_by' => $personnel->id,
         'resolution_notes' => 'Solusi internal rahasia.',
@@ -106,12 +101,9 @@ test('an admin sees the full internal ticket detail', function () {
             ->where('ticket.creator.name', $user->name)
             ->has('activities', 1)
             ->where('activities.0.description', 'Catatan internal rahasia.')
-            ->has('assignments', 1)
-            ->where('assignments.0.personnel', 'Budi Teknisi')
             ->has('resolutions', 1)
             ->where('resolutions.0.resolution_notes', 'Solusi internal rahasia.')
             ->where('canResolve', true)
-            ->where('activePersonnelIds', [$personnel->id])
             ->has('itPersonnel', 1)
             ->where('itPersonnel.0.name', 'Budi Teknisi')
             ->has('activityTypes', 3)

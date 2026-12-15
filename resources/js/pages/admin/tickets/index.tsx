@@ -8,9 +8,10 @@ import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useInertiaLoading } from '@/hooks/use-inertia-loading';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, formatDuration } from '@/lib/utils';
 import {
     create as adminTicketsCreate,
+    exportMethod as exportTickets,
     index as adminTicketsIndex,
     show as adminTicketShow,
 } from '@/routes/admin/tickets';
@@ -101,9 +102,29 @@ export default function AdminTicketsIndex({
                         title="Semua Tiket"
                         description="Seluruh tiket yang dilaporkan ke tim IT."
                     />
-                    <Button asChild>
-                        <Link href={adminTicketsCreate()}>Buat Tiket</Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <a
+                                href={exportTickets.url({
+                                    query: {
+                                        search: search || undefined,
+                                        status: status || undefined,
+                                        priority: priority || undefined,
+                                        category_id: categoryId || undefined,
+                                        department_id:
+                                            departmentId || undefined,
+                                        date_from: dateFrom || undefined,
+                                        date_to: dateTo || undefined,
+                                    },
+                                })}
+                            >
+                                Ekspor Excel
+                            </a>
+                        </Button>
+                        <Button asChild>
+                            <Link href={adminTicketsCreate()}>Buat Tiket</Link>
+                        </Button>
+                    </div>
                 </div>
 
                 <form
@@ -118,7 +139,7 @@ export default function AdminTicketsIndex({
                             id="search"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="IT-2026-000001"
+                            placeholder="Nomor, judul, atau lokasi"
                         />
                     </div>
 
@@ -259,7 +280,7 @@ export default function AdminTicketsIndex({
 
                 <div className="overflow-x-auto rounded-xl border">
                     <table
-                        className="w-full min-w-[880px] text-sm"
+                        className="w-full min-w-[1040px] text-sm"
                         aria-busy={isLoading}
                     >
                         <thead className="bg-muted/50 text-left">
@@ -276,11 +297,18 @@ export default function AdminTicketsIndex({
                                     Departemen
                                 </th>
                                 <th className="px-4 py-3 font-medium">
+                                    Lokasi
+                                </th>
+                                <th className="px-4 py-3 font-medium">
                                     Prioritas
                                 </th>
                                 <th className="px-4 py-3 font-medium">
                                     Status
                                 </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Durasi
+                                </th>
+                                <th className="px-4 py-3 font-medium">SLA</th>
                                 <th className="px-4 py-3 font-medium">
                                     Dibuat
                                 </th>
@@ -288,11 +316,11 @@ export default function AdminTicketsIndex({
                         </thead>
                         <tbody className="divide-y">
                             {isLoading ? (
-                                <TableSkeleton columns={8} />
+                                <TableSkeleton columns={11} />
                             ) : tickets.data.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={8}
+                                        colSpan={11}
                                         className="px-4 py-8 text-center text-muted-foreground"
                                     >
                                         Tidak ada tiket yang cocok.
@@ -334,6 +362,9 @@ export default function AdminTicketsIndex({
                                             {ticket.department ?? '-'}
                                         </td>
                                         <td className="px-4 py-3">
+                                            {ticket.location_text ?? '-'}
+                                        </td>
+                                        <td className="px-4 py-3">
                                             <TicketPriorityBadge
                                                 priority={ticket.priority}
                                                 label={ticket.priority_label}
@@ -343,6 +374,16 @@ export default function AdminTicketsIndex({
                                             <TicketStatusBadge
                                                 status={ticket.status}
                                                 label={ticket.status_label}
+                                            />
+                                        </td>
+                                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                                            {formatDuration(
+                                                ticket.duration_minutes ?? null,
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3 text-xs">
+                                            <SlaBadge
+                                                status={ticket.sla_status}
                                             />
                                         </td>
                                         <td className="px-4 py-3 text-xs text-muted-foreground">
@@ -358,6 +399,32 @@ export default function AdminTicketsIndex({
                 <Pagination pagination={tickets} />
             </div>
         </>
+    );
+}
+
+function SlaBadge({ status }: { status?: 'met' | 'not_met' | 'within' }) {
+    if (!status) {
+        return <span>-</span>;
+    }
+
+    const styles = {
+        met: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+        not_met: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+        within: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
+    };
+
+    const labels = {
+        met: 'Terpenuhi',
+        not_met: 'Tidak terpenuhi',
+        within: 'Dalam SLA',
+    };
+
+    return (
+        <span
+            className={`inline-flex rounded-full px-2 py-0.5 font-medium ${styles[status]}`}
+        >
+            {labels[status]}
+        </span>
     );
 }
 

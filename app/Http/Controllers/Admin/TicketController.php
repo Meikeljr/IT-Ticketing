@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ActivityVisibility;
-use App\Enums\NotificationStatus;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Enums\UserRole;
@@ -11,7 +10,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ResolveTicketRequest;
 use App\Http\Requests\StoreAdminTicketRequest;
 use App\Http\Requests\StoreTicketActivityRequest;
-use App\Http\Requests\SyncTicketAssignmentsRequest;
 use App\Http\Requests\UpdateTicketPriorityRequest;
 use App\Http\Requests\UpdateTicketStatusRequest;
 use App\Models\Category;
@@ -20,16 +18,16 @@ use App\Models\ItPersonnel;
 use App\Models\NotificationLog;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
-use App\Models\TicketAssignment;
 use App\Models\TicketAttachment;
 use App\Models\TicketResolution;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
-use App\Services\TicketAssignmentManager;
 use App\Services\TicketCreator;
+use App\Services\TicketExcelExporter;
 use App\Services\TicketResolver;
 use App\Services\TicketSla;
 use App\Services\TicketStatusUpdater;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -41,12 +39,12 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TicketController extends Controller
 {
     public function __construct(
         private readonly TicketStatusUpdater $statusUpdater,
-        private readonly TicketAssignmentManager $assignmentManager,
         private readonly TicketResolver $ticketResolver,
         private readonly TicketSla $ticketSla,
     ) {}
@@ -56,79 +54,35 @@ class TicketController extends Controller
      */
     public function index(Request $request): Response
     {
-        $filters = $request->validate([
-            'status' => ['nullable', Rule::enum(TicketStatus::class)],
-            'priority' => ['nullable', Rule::enum(TicketPriority::class)],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => [
-                'nullable',
-                'date_format:Y-m-d',
-                Rule::when($request->filled('date_from'), ['after_or_equal:date_from']),
-            ],
-            'search' => ['nullable', 'string', 'max:100'],
-        ]);
+        $filters = $this->validatedFilters($request);
 
-        $tickets = Ticket::query()
+        $tickets = $this->filteredTickets($filters)
             ->with(['category:id,name', 'department:id,name', 'creator:id,name'])
-            ->when(
-                $filters['status'] ?? null,
-                fn ($query, string $status) => $query->where('status', $status),
-            )
-            ->when(
-                $filters['priority'] ?? null,
-                fn ($query, string $priority) => $query->where('priority', $priority),
-            )
-            ->when(
-                $filters['category_id'] ?? null,
-                fn ($query, int|string $categoryId) => $query->where('category_id', $categoryId),
-            )
-            ->when(
-                $filters['department_id'] ?? null,
-                fn ($query, int|string $departmentId) => $query->where('department_id', $departmentId),
-            )
-            ->when(
-                $filters['date_from'] ?? null,
-                fn ($query, string $dateFrom) => $query->where(
-                    'created_at',
-                    '>=',
-                    Carbon::createFromFormat('Y-m-d', $dateFrom)->startOfDay(),
-                ),
-            )
-            ->when(
-                $filters['date_to'] ?? null,
-                fn ($query, string $dateTo) => $query->where(
-                    'created_at',
-                    '<=',
-                    Carbon::createFromFormat('Y-m-d', $dateTo)->endOfDay(),
-                ),
-            )
-            ->when(
-                $filters['search'] ?? null,
-                fn ($query, string $search) => $query->where(function ($query) use ($search): void {
-                    $query->where('ticket_number', 'like', "%{$search}%")
-                        ->orWhere('title', 'like', "%{$search}%");
-                }),
-            )
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('admin/tickets/index', [
-            'tickets' => $tickets->through(fn (Ticket $ticket): array => [
-                'id' => $ticket->id,
-                'ticket_number' => $ticket->ticket_number,
-                'title' => $ticket->title,
-                'status' => $ticket->status->value,
-                'status_label' => $ticket->status->label(),
-                'priority' => $ticket->priority?->value,
-                'priority_label' => $ticket->priority?->label(),
-                'category' => $ticket->category?->name,
-                'department' => $ticket->department?->name,
-                'creator' => $ticket->creator?->name,
-                'created_at' => $ticket->created_at?->toIso8601String(),
-            ]),
+            'tickets' => $tickets->through(function (Ticket $ticket): array {
+                $sla = $this->ticketSla->summary($ticket);
+
+                return [
+                    'id' => $ticket->id,
+                    'ticket_number' => $ticket->ticket_number,
+                    'title' => $ticket->title,
+                    'status' => $ticket->status->value,
+                    'status_label' => $ticket->status->label(),
+                    'priority' => $ticket->priority?->value,
+                    'priority_label' => $ticket->priority?->label(),
+                    'category' => $ticket->category?->name,
+                    'department' => $ticket->department?->name,
+                    'location_text' => $ticket->location_text,
+                    'creator' => $ticket->creator?->name,
+                    'duration_minutes' => $sla['duration_minutes'],
+                    'sla_status' => $sla['status'],
+                    'created_at' => $ticket->created_at?->toIso8601String(),
+                ];
+            }),
             'filters' => [
                 'status' => $filters['status'] ?? null,
                 'priority' => $filters['priority'] ?? null,
@@ -158,6 +112,29 @@ class TicketController extends Controller
     }
 
     /**
+     * Download every ticket matching the active filters as an Excel workbook.
+     */
+    public function export(Request $request, TicketExcelExporter $exporter): BinaryFileResponse
+    {
+        $filters = $this->validatedFilters($request);
+
+        $tickets = $this->filteredTickets($filters)
+            ->with([
+                'creator:id,name',
+                'category:id,name',
+                'department:id,name',
+                'resolutions' => fn ($query) => $query
+                    ->with('personnel:id,name')
+                    ->latest('resolved_at'),
+                'rating:id,ticket_id,rating,comment',
+            ])
+            ->latest()
+            ->get();
+
+        return $exporter->download($tickets);
+    }
+
+    /**
      * Show the form for creating a ticket on behalf of a user.
      */
     public function create(): Response
@@ -167,10 +144,12 @@ class TicketController extends Controller
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name']),
+            'departments' => Department::query()
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'users' => User::query()
                 ->where('role', UserRole::User)
                 ->where('is_active', true)
-                ->whereNotNull('department_id')
                 ->with('department:id,name')
                 ->orderBy('name')
                 ->get(['id', 'name', 'email', 'department_id'])
@@ -178,9 +157,14 @@ class TicketController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'department' => $user->department?->name,
+                    'department_id' => $user->department_id,
+                    'department' => $user->department->name ?? '-',
                 ])
                 ->all(),
+            'itPersonnel' => ItPersonnel::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
             'priorities' => array_map(
                 fn (TicketPriority $priority): array => [
                     'value' => $priority->value,
@@ -201,11 +185,26 @@ class TicketController extends Controller
         /** @var array<int, UploadedFile> $attachments */
         $attachments = $request->file('attachments', []);
 
+        $timezone = config('app.timezone');
+        $reportedAt = $request->filled('reported_at')
+            ? Carbon::parse($request->string('reported_at')->value(), $timezone)
+            : null;
+        $startedAt = $request->filled('started_at')
+            ? Carbon::parse($request->string('started_at')->value(), $timezone)
+            : null;
+        $resolvedAt = $request->filled('resolved_at')
+            ? Carbon::parse($request->string('resolved_at')->value(), $timezone)
+            : null;
+
         [$ticket] = $ticketCreator->create(
             owner: $owner,
             actor: $request->user(),
             categoryId: $request->integer('category_id'),
             description: $request->string('description')->trim()->value(),
+            departmentId: $request->integer('department_id'),
+            locationText: $request->filled('location_text')
+                ? $request->string('location_text')->trim()->value()
+                : null,
             assetInformation: $request->filled('asset_information')
                 ? $request->string('asset_information')->trim()->value()
                 : null,
@@ -213,8 +212,17 @@ class TicketController extends Controller
                 ? TicketPriority::from($request->string('priority')->value())
                 : null,
             activityNote: 'Tiket dicatat oleh '.$request->user()->name.' atas laporan langsung ke tim IT.',
+            historyNote: 'Dicatat manual oleh Admin',
             notify: false,
             attachments: $attachments,
+            reportedAt: $reportedAt,
+            startedAt: $startedAt,
+            resolvedAt: $resolvedAt,
+            resolvedByPersonnelId: $resolvedAt !== null ? $request->integer('resolved_by') : null,
+            resolutionNotes: $resolvedAt !== null ? $request->string('resolution_notes')->trim()->value() : null,
+            finalStatus: $resolvedAt !== null && $request->filled('final_status')
+                ? TicketStatus::from($request->string('final_status')->value())
+                : null,
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket berhasil dibuat.')]);
@@ -233,7 +241,6 @@ class TicketController extends Controller
             'creator:id,name,email',
             'category:id,name',
             'department:id,name',
-            'assignments.personnel:id,name',
             'activities.personnel:id,name',
             'resolutions.personnel:id,name',
             'statusHistories.changedBy:id,name',
@@ -256,11 +263,13 @@ class TicketController extends Controller
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
                 'department' => $ticket->department?->name,
+                'location_text' => $ticket->location_text,
                 'creator' => [
                     'name' => $ticket->creator?->name,
                     'email' => $ticket->creator?->email,
                 ],
                 'created_at' => $ticket->created_at?->toIso8601String(),
+                'started_at' => $ticket->started_at?->toIso8601String(),
                 'resolved_at' => $ticket->resolved_at?->toIso8601String(),
                 'closed_at' => $ticket->closed_at?->toIso8601String(),
             ],
@@ -295,21 +304,6 @@ class TicketController extends Controller
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name']),
-            'activePersonnelIds' => $ticket->assignments
-                ->whereNull('unassigned_at')
-                ->pluck('it_personnel_id')
-                ->values()
-                ->all(),
-            'assignments' => $ticket->assignments
-                ->sortBy('assigned_at')
-                ->values()
-                ->map(fn (TicketAssignment $assignment): array => [
-                    'id' => $assignment->id,
-                    'personnel' => $assignment->personnel?->name,
-                    'assigned_at' => $assignment->assigned_at->toIso8601String(),
-                    'unassigned_at' => $assignment->unassigned_at?->toIso8601String(),
-                ])
-                ->all(),
             'activities' => $ticket->activities
                 ->sortBy('created_at')
                 ->values()
@@ -373,29 +367,22 @@ class TicketController extends Controller
     }
 
     /**
-     * Delete a ticket and its uploaded attachment files.
+     * Delete a ticket, its notification logs, and uploaded attachment files.
      */
     public function destroy(Ticket $ticket): RedirectResponse
     {
         $attachmentPaths = $ticket->attachments()->pluck('path')->all();
-        $unsentNotificationLogIds = NotificationLog::query()
-            ->where('ticket_id', $ticket->id)
-            ->whereIn('status', [
-                NotificationStatus::Pending->value,
-                NotificationStatus::Failed->value,
-            ])
-            ->pluck('id');
 
         if ($attachmentPaths !== [] && ! Storage::disk('local')->delete($attachmentPaths)) {
             throw new RuntimeException(__('Lampiran tiket tidak dapat dihapus.'));
         }
 
-        DB::transaction(function () use ($ticket, $unsentNotificationLogIds): void {
+        DB::transaction(function () use ($ticket): void {
+            NotificationLog::query()->where('ticket_id', $ticket->id)->delete();
+
             if (! $ticket->delete()) {
                 throw new RuntimeException(__('Tiket tidak dapat dihapus.'));
             }
-
-            NotificationLog::query()->whereKey($unsentNotificationLogIds)->delete();
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket berhasil dihapus.')]);
@@ -437,30 +424,14 @@ class TicketController extends Controller
     }
 
     /**
-     * Synchronize active IT personnel assignments for the ticket.
-     */
-    public function syncAssignments(SyncTicketAssignmentsRequest $request, Ticket $ticket): RedirectResponse
-    {
-        /** @var array<int, int|string> $personnelIds */
-        $personnelIds = $request->validated('personnel_ids');
-
-        $this->assignmentManager->sync(
-            $ticket,
-            array_map(fn (int|string $id): int => (int) $id, $personnelIds),
-        );
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Penugasan personel diperbarui.')]);
-
-        return to_route('admin.tickets.show', $ticket);
-    }
-
-    /**
      * Record an internal or public activity on the ticket.
      */
     public function storeActivity(StoreTicketActivityRequest $request, Ticket $ticket): RedirectResponse
     {
         $ticket->activities()->create([
-            'it_personnel_id' => $request->integer('it_personnel_id'),
+            'it_personnel_id' => $request->filled('it_personnel_id')
+                ? $request->integer('it_personnel_id')
+                : null,
             'activity_type' => $request->string('activity_type')->value(),
             'visibility' => ActivityVisibility::from($request->string('visibility')->value()),
             'description' => $request->string('description')->trim()->value(),
@@ -486,5 +457,76 @@ class TicketController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tiket ditandai selesai.')]);
 
         return to_route('admin.tickets.show', $ticket);
+    }
+
+    /**
+     * Validate the shared ticket listing filters.
+     *
+     * @return array<string, mixed>
+     */
+    private function validatedFilters(Request $request): array
+    {
+        return $request->validate([
+            'status' => ['nullable', Rule::enum(TicketStatus::class)],
+            'priority' => ['nullable', Rule::enum(TicketPriority::class)],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => [
+                'nullable',
+                'date_format:Y-m-d',
+                Rule::when($request->filled('date_from'), ['after_or_equal:date_from']),
+            ],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<Ticket>
+     */
+    private function filteredTickets(array $filters): Builder
+    {
+        return Ticket::query()
+            ->when(
+                $filters['status'] ?? null,
+                fn ($query, string $status) => $query->where('status', $status),
+            )
+            ->when(
+                $filters['priority'] ?? null,
+                fn ($query, string $priority) => $query->where('priority', $priority),
+            )
+            ->when(
+                $filters['category_id'] ?? null,
+                fn ($query, int|string $categoryId) => $query->where('category_id', $categoryId),
+            )
+            ->when(
+                $filters['department_id'] ?? null,
+                fn ($query, int|string $departmentId) => $query->where('department_id', $departmentId),
+            )
+            ->when(
+                $filters['date_from'] ?? null,
+                fn ($query, string $dateFrom) => $query->where(
+                    'created_at',
+                    '>=',
+                    Carbon::createFromFormat('Y-m-d', $dateFrom)->startOfDay(),
+                ),
+            )
+            ->when(
+                $filters['date_to'] ?? null,
+                fn ($query, string $dateTo) => $query->where(
+                    'created_at',
+                    '<=',
+                    Carbon::createFromFormat('Y-m-d', $dateTo)->endOfDay(),
+                ),
+            )
+            ->when(
+                $filters['search'] ?? null,
+                fn ($query, string $search) => $query->where(function ($query) use ($search): void {
+                    $query->where('ticket_number', 'like', "%{$search}%")
+                        ->orWhere('title', 'like', "%{$search}%")
+                        ->orWhere('location_text', 'like', "%{$search}%");
+                }),
+            );
     }
 }

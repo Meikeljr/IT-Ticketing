@@ -14,12 +14,14 @@ class EnsureUserIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user() !== null && ! $request->user()->is_active) {
+        $user = $request->user();
+
+        if ($user !== null && ! $user->canLogin()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            abort(403, 'Akun Anda tidak aktif.');
+            abort(403, 'Akun Anda tidak aktif atau belum diaktivasi.');
         }
 
         return $next($request);

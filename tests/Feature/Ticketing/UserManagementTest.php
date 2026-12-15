@@ -3,7 +3,9 @@
 use App\Enums\UserRole;
 use App\Models\Department;
 use App\Models\User;
+use App\Notifications\UserInvitation;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('an admin sees managed user accounts without the admin account', function () {
@@ -19,7 +21,9 @@ test('an admin sees managed user accounts without the admin account', function (
             ->component('admin/users/index')
             ->has('users.data', 2)
             ->where('users.data.0.name', 'Dewi')
-            ->where('users.data.1.name', 'Eko'),
+            ->where('users.data.0.account_status', 'active')
+            ->where('users.data.1.name', 'Eko')
+            ->where('users.data.1.account_status', 'inactive'),
         );
 
     $this->actingAs($admin)
@@ -41,7 +45,9 @@ test('an admin sees managed user accounts without the admin account', function (
         );
 });
 
-test('an admin can create, update, deactivate, and reactivate user accounts', function () {
+test('an admin can create a pending account and the invitation email is sent', function () {
+    Notification::fake();
+
     $admin = User::factory()->admin()->create();
     $department = Department::factory()->create(['name' => 'Operasional']);
 
@@ -49,9 +55,7 @@ test('an admin can create, update, deactivate, and reactivate user accounts', fu
         ->post(route('admin.users.store'), [
             'name' => 'Rina Sari',
             'email' => 'rina@company.test',
-            'password' => 'secret-password-123',
             'department_id' => $department->id,
-            'is_active' => true,
         ])
         ->assertRedirect(route('admin.users.index'));
 
@@ -60,33 +64,33 @@ test('an admin can create, update, deactivate, and reactivate user accounts', fu
     expect($created->role)->toBe(UserRole::User)
         ->and($created->department_id)->toBe($department->id)
         ->and($created->is_active)->toBeTrue()
-        ->and(Hash::check('secret-password-123', $created->password))->toBeTrue();
+        ->and($created->hasActivatedAccount())->toBeFalse()
+        ->and($created->invitation_token)->not->toBeNull()
+        ->and($created->invited_at)->not->toBeNull();
+
+    Notification::assertSentTo($created, UserInvitation::class);
 
     $this->actingAs($admin)
         ->patch(route('admin.users.update', $created), [
             'name' => 'Rina Wijaya',
             'email' => 'rina@company.test',
-            'password' => '',
             'department_id' => $department->id,
             'is_active' => true,
         ])
         ->assertRedirect(route('admin.users.index'));
 
-    $created->refresh();
+    expect($created->refresh()->name)->toBe('Rina Wijaya');
+});
 
-    expect($created->name)->toBe('Rina Wijaya')
-        ->and($created->department_id)->toBe($department->id)
-        ->and(Hash::check('secret-password-123', $created->password))->toBeTrue();
+test('an admin can deactivate and reactivate user accounts', function () {
+    $admin = User::factory()->admin()->create();
+    $created = User::factory()->create();
 
     $this->actingAs($admin)
         ->patch(route('admin.users.toggle-active', $created))
         ->assertRedirect(route('admin.users.index'));
 
     expect($created->refresh()->is_active)->toBeFalse();
-
-    $this->actingAs($created)
-        ->get(route('dashboard'))
-        ->assertForbidden();
 
     $this->actingAs($admin)
         ->patch(route('admin.users.toggle-active', $created))
@@ -103,8 +107,6 @@ test('managed user accounts require a valid department', function () {
         ->post(route('admin.users.store'), [
             'name' => 'Tanpa Departemen',
             'email' => 'tanpa-departemen@company.test',
-            'password' => 'secret-password-123',
-            'is_active' => true,
         ])
         ->assertSessionHasErrors('department_id');
 
@@ -137,10 +139,32 @@ test('admin accounts cannot be modified through user management and non-admins a
         ->patch(route('admin.users.toggle-active', $admin))
         ->assertForbidden();
 
+    $this->actingAs($admin)
+        ->post(route('admin.users.resend-invitation', $admin))
+        ->assertForbidden();
+
     expect($admin->refresh()->is_active)->toBeTrue();
 
     $this->actingAs($user)->get(route('admin.users.index'))->assertForbidden();
     $this->actingAs($user)->post(route('admin.users.store'), [])->assertForbidden();
     $this->actingAs($user)->patch(route('admin.users.update', $user), [])->assertForbidden();
     $this->actingAs($user)->patch(route('admin.users.toggle-active', $user))->assertForbidden();
+});
+
+test('the managed user list can be filtered by pending activation', function () {
+    $admin = User::factory()->admin()->create();
+    $pending = User::factory()->pendingActivation()->create(['name' => 'Budi']);
+    $active = User::factory()->create(['name' => 'Citra']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.users.index', ['status' => 'pending']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('users.data', 1)
+            ->where('users.data.0.id', $pending->id)
+            ->where('users.data.0.account_status', 'pending'),
+        );
+
+    expect($pending->accountStatus()->label())->toBe('Menunggu aktivasi')
+        ->and($active->accountStatus()->label())->toBe('Aktif')
+        ->and(Hash::check('password', $active->password))->toBeTrue();
 });

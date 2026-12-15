@@ -15,6 +15,9 @@ dapat dijalankan ulang dengan `php artisan migrate:fresh --seed`.
 | `role`              | string           | `admin` atau `user`, index           |
 | `department_id`     | FK `departments` | nullable, null on delete             |
 | `is_active`         | boolean          | default true                         |
+| `invited_at`        | timestamp        | nullable, waktu undangan dikirim     |
+| `password_set_at`   | timestamp        | nullable; kosong = Menunggu aktivasi |
+| `invitation_token`  | string(64)       | nullable, hash SHA-256 token undangan |
 | `password`          | string           | hash Laravel                         |
 | `email_verified_at` | timestamp        | tidak dipakai (verifikasi dimatikan) |
 | timestamps          |                  |                                      |
@@ -49,21 +52,23 @@ Nilai SLA pada kategori menimpa target default per prioritas.
 | `category_id`              | FK `categories`  | restrict on delete                                            |
 | `department_id`            | FK `departments` | nullable untuk tiket lama, restrict on delete                 |
 | `location_id`              | FK `locations`   | nullable, legacy untuk mempertahankan data tiket lama         |
+| `location_text`            | string(100)      | nullable, lokasi teks bebas untuk tiket baru                  |
 | `title`                    | string           |                                                               |
 | `description`              | text             |                                                               |
 | `asset_information`        | text             | nullable                                                      |
 | `priority`                 | string           | `low`, `medium`, `high`, `critical`, index                    |
 | `status`                   | string           | `open`, `in_progress`, `pending`, `resolved`, `closed`, index |
+| `started_at`               | timestamp        | nullable, waktu mulai pengerjaan                              |
 | `resolved_at`, `closed_at` | timestamp        | nullable                                                      |
 | `sla_reminded_at`          | timestamp        | nullable, legacy penanda pengingat SLA                        |
 | `created_at`               | timestamp        | index                                                         |
 
-### `ticket_assignments`
+### `ticket_assignments` (dihapus)
 
-`id`, `ticket_id` (FK, cascade), `it_personnel_id` (FK, restrict),
-`assigned_at`, `unassigned_at` nullable, timestamps.
-Index `(ticket_id, unassigned_at)`. Pelepasan penugasan mengisi
-`unassigned_at`, bukan menghapus baris.
+Tabel penugasan PIC per tiket sudah dihapus melalui migration. Tim IT menentukan
+sendiri siapa yang bekerja di luar aplikasi; personel hanya dicatat saat
+penyelesaian tiket. Data lama tidak dipertahankan karena tabel tidak lagi
+digunakan.
 
 ### `ticket_activities`
 
@@ -107,19 +112,20 @@ User        hasMany Ticket (created_by), belongsTo Department
 Department  hasMany User, Ticket
 Location    hasMany Ticket (legacy)
 Category    hasMany Ticket
-ItPersonnel hasMany TicketAssignment, TicketActivity, TicketResolution
+ItPersonnel hasMany TicketActivity, TicketResolution
 Ticket      belongsTo User(creator), Category, Department, Location (legacy)
-            hasMany Assignment, Activity, Resolution, StatusHistory
+            hasMany Activity, Resolution, StatusHistory
 ```
 
 ## Catatan
 
 - Nomor tiket dibuat oleh `TicketNumberGenerator` di dalam transaction.
   Unique index `ticket_number` menjadi pengaman terakhir terhadap duplikasi.
-- Tiket baru mengisi `department_id` otomatis dari departemen akun pembuat;
-  lokasi tidak lagi dipilih. Tiket lama tetap menyimpan `location_id`.
+- Tiket baru mengisi `department_id` dari dropdown (bawaan dari departemen akun
+  pembuat) dan menyimpan lokasi teks bebas pada `location_text`. Tiket lama
+  tetap menyimpan `location_id`.
 - Penghapusan tiket oleh Admin bersifat permanen: lampiran, rating, aktivitas,
-  penugasan, resolusi, dan riwayat status ikut terhapus. Log notifikasi yang
-  sudah terkirim dipertahankan dengan `ticket_id` menjadi null.
+  resolusi, riwayat status, dan seluruh log notifikasi tiket tersebut ikut
+  terhapus.
 - Lingkungan pengembangan memakai MySQL 8.4; test suite memakai SQLite
   `:memory:`. Skema tetap kompatibel dengan keduanya.

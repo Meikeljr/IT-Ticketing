@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Symfony\Component\Finder\SplFileInfo;
@@ -46,7 +45,7 @@ class BackupDatabase extends Command
         $directory = $this->option('path') ?: storage_path('app/backups');
         File::ensureDirectoryExists($directory);
 
-        $destination = $this->createSnapshot($connectionName, $connection, $driver, $directory);
+        $destination = $this->createSnapshot($connection, $driver, $directory);
 
         if ($destination === null) {
             return self::FAILURE;
@@ -64,46 +63,19 @@ class BackupDatabase extends Command
     }
 
     /**
-     * Create a snapshot and return its path, or null when the connection is unsupported.
+     * Create a snapshot and return its path, or null when the driver is unsupported.
      *
      * @param  array<string, mixed>  $connection
      */
-    private function createSnapshot(string $connectionName, array $connection, mixed $driver, string $directory): ?string
+    private function createSnapshot(array $connection, mixed $driver, string $directory): ?string
     {
-        return match ($driver) {
-            'sqlite' => $this->createSqliteSnapshot($connectionName, $connection, $directory),
-            'mysql' => $this->createMysqlSnapshot($connection, $directory),
-            default => $this->unsupportedDriver($driver),
-        };
-    }
-
-    /**
-     * Create a consistent SQLite snapshot using VACUUM INTO.
-     *
-     * @param  array<string, mixed>  $connection
-     */
-    private function createSqliteSnapshot(string $connectionName, array $connection, string $directory): ?string
-    {
-        $database = $connection['database'] ?? null;
-
-        if (! is_string($database) || $database === '' || $database === ':memory:') {
-            $this->error('The SQLite connection must point to a database file.');
+        if ($driver !== 'mysql') {
+            $this->error("Unsupported database driver [{$driver}]. Only mysql is supported.");
 
             return null;
         }
 
-        if (! File::exists($database)) {
-            $this->error("Database file not found: {$database}");
-
-            return null;
-        }
-
-        $destination = $directory.DIRECTORY_SEPARATOR.'ticketing-'.now()->format('Ymd-His').'.sqlite';
-        $escapedDestination = str_replace("'", "''", $destination);
-
-        DB::connection($connectionName)->statement("VACUUM INTO '{$escapedDestination}'");
-
-        return $destination;
+        return $this->createMysqlSnapshot($connection, $directory);
     }
 
     /**
@@ -195,16 +167,6 @@ class BackupDatabase extends Command
     private function optionFileValue(string $value): string
     {
         return '"'.addcslashes($value, '\\"').'"';
-    }
-
-    /**
-     * Report an unsupported driver and return null.
-     */
-    private function unsupportedDriver(mixed $driver): null
-    {
-        $this->error("Unsupported database driver [{$driver}]. Only sqlite and mysql are supported.");
-
-        return null;
     }
 
     /**

@@ -37,14 +37,6 @@ class ItPersonnel extends Model
     }
 
     /**
-     * @return HasMany<TicketAssignment, $this>
-     */
-    public function assignments(): HasMany
-    {
-        return $this->hasMany(TicketAssignment::class);
-    }
-
-    /**
      * @return HasMany<TicketActivity, $this>
      */
     public function activities(): HasMany

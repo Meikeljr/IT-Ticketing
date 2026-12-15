@@ -21,12 +21,14 @@ use Illuminate\Support\Carbon;
  * @property int $created_by
  * @property int $category_id
  * @property int|null $department_id
+ * @property string|null $location_text
  * @property int|null $location_id
  * @property string $title
  * @property string $description
  * @property string|null $asset_information
  * @property TicketPriority|null $priority
  * @property TicketStatus $status
+ * @property Carbon|null $started_at
  * @property Carbon|null $resolved_at
  * @property Carbon|null $closed_at
  * @property Carbon|null $sla_reminded_at
@@ -38,12 +40,14 @@ use Illuminate\Support\Carbon;
     'created_by',
     'category_id',
     'department_id',
+    'location_text',
     'location_id',
     'title',
     'description',
     'asset_information',
     'priority',
     'status',
+    'started_at',
     'resolved_at',
     'closed_at',
 ])]
@@ -62,6 +66,7 @@ class Ticket extends Model
         return [
             'priority' => TicketPriority::class,
             'status' => TicketStatus::class,
+            'started_at' => 'datetime',
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
             'sla_reminded_at' => 'datetime',
@@ -98,14 +103,6 @@ class Ticket extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class);
-    }
-
-    /**
-     * @return HasMany<TicketAssignment, $this>
-     */
-    public function assignments(): HasMany
-    {
-        return $this->hasMany(TicketAssignment::class);
     }
 
     /**

@@ -12,3 +12,13 @@ export type NavItem = {
     icon?: LucideIcon | null;
     isActive?: boolean;
 };
+
+export type SidebarNavItem = NavItem & {
+    badge?: string | number;
+    subItems?: Pick<NavItem, 'title' | 'href'>[];
+};
+
+export type SidebarNavSection = {
+    title: string;
+    items: SidebarNavItem[];
+};

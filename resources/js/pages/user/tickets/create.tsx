@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { index as ticketsIndex, store } from '@/routes/tickets';
@@ -9,13 +10,15 @@ import type { TicketChoice, TicketOption } from '@/types';
 
 type Props = {
     categories: TicketOption[];
-    department: string | null;
+    departments: TicketOption[];
+    defaultDepartmentId: number | null;
     priorities: TicketChoice[];
 };
 
 export default function UserTicketCreate({
     categories,
-    department,
+    departments,
+    defaultDepartmentId,
     priorities,
 }: Props) {
     return (
@@ -42,6 +45,53 @@ export default function UserTicketCreate({
                 >
                     {({ processing, errors }) => (
                         <>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="department_id">
+                                        Departemen
+                                    </Label>
+                                    <select
+                                        id="department_id"
+                                        name="department_id"
+                                        required
+                                        defaultValue={
+                                            defaultDepartmentId ?? ''
+                                        }
+                                        className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    >
+                                        <option value="" disabled>
+                                            Pilih departemen
+                                        </option>
+                                        {departments.map((department) => (
+                                            <option
+                                                key={department.id}
+                                                value={department.id}
+                                            >
+                                                {department.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={errors.department_id}
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="location_text">
+                                        Lokasi (opsional)
+                                    </Label>
+                                    <Input
+                                        id="location_text"
+                                        name="location_text"
+                                        maxLength={100}
+                                        placeholder="Contoh: Pos 1, Fasgal, Area Tongkang"
+                                    />
+                                    <InputError
+                                        message={errors.location_text}
+                                    />
+                                </div>
+                            </div>
+
                             <div className="grid gap-2">
                                 <Label htmlFor="category_id">
                                     Kategori masalah
@@ -70,7 +120,7 @@ export default function UserTicketCreate({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="priority">
-                                    Prioritas masalah (opsional)
+                                    Prioritas masalah
                                 </Label>
                                 <select
                                     id="priority"
@@ -94,15 +144,6 @@ export default function UserTicketCreate({
                                     diperiksa.
                                 </p>
                                 <InputError message={errors.priority} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label>Departemen</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    {department ??
-                                        'Belum ditentukan. Hubungi admin untuk melengkapi data akun Anda.'}
-                                </p>
-                                <InputError message={errors.department_id} />
                             </div>
 
                             <div className="grid gap-2">

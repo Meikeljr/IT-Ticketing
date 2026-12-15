@@ -9,8 +9,9 @@ export default function Welcome() {
         <>
             <Head title="Selamat Datang" />
 
-            <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6">
-                <main className="w-full max-w-xl space-y-6 rounded-xl border bg-card p-8 text-card-foreground shadow-sm">
+            <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-6">
+                <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
+                <main className="w-full max-w-xl space-y-6 rounded-xl border border-primary/15 bg-card p-6 text-card-foreground shadow-sm sm:p-8">
                     <div className="space-y-2">
                         <p className="text-sm font-medium text-muted-foreground">
                             Internal

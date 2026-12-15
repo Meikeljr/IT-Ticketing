@@ -25,6 +25,25 @@
     </style>
 </head>
 <body>
+    @php
+        $formatMinutes = function (?int $minutes): string {
+            if ($minutes === null) {
+                return '-';
+            }
+
+            $hours = intdiv($minutes, 60);
+            $remaining = $minutes % 60;
+
+            if ($hours === 0) {
+                return $remaining.' menit';
+            }
+
+            return $remaining === 0
+                ? $hours.' jam'
+                : $hours.' jam '.$remaining.' menit';
+        };
+    @endphp
+
     <div class="actions no-print">
         <button type="button" onclick="window.print()">Cetak</button>
         <a href="{{ route('admin.reports.index', ['year' => $report['period']['year'], 'month' => $report['period']['month']]) }}">Kembali ke laporan</a>
@@ -38,13 +57,19 @@
         <div>Tiket dibuat: {{ $report['totals']['created'] }}</div>
         <div>Tiket selesai: {{ $report['totals']['resolved'] }}</div>
         <div>Tiket aktif: {{ $report['totals']['active'] }}</div>
+        <div>SLA terpenuhi: {{ $report['sla']['met'] }}</div>
+        <div>SLA tidak terpenuhi: {{ $report['sla']['not_met'] }}</div>
+        <div>
+            SLA compliance:
+            {{ $report['sla']['compliance_percent'] === null ? '-' : $report['sla']['compliance_percent'].'%' }}
+        </div>
         <div>
             Rata-rata waktu respons:
-            {{ $report['response']['average_hours'] === null ? '-' : $report['response']['average_hours'].' jam' }}
+            {{ $formatMinutes($report['response']['average_minutes']) }}
         </div>
         <div>
             Rata-rata waktu penyelesaian:
-            {{ $report['resolution']['average_hours'] === null ? '-' : $report['resolution']['average_hours'].' jam' }}
+            {{ $formatMinutes($report['resolution']['average_minutes']) }}
         </div>
     </div>
 
@@ -58,12 +83,24 @@
         </tbody>
     </table>
 
-    <h2>Jumlah Tiket per Kategori</h2>
+    <h2>Rekap per Kategori</h2>
     <table>
-        <thead><tr><th>Kategori</th><th class="number">Jumlah</th></tr></thead>
+        <thead>
+            <tr>
+                <th>Kategori</th>
+                <th class="number">Jumlah</th>
+                <th class="number">Jumlah Pengerjaan</th>
+                <th class="number">Rata-rata Waktu Penyelesaian</th>
+            </tr>
+        </thead>
         <tbody>
             @foreach ($report['categories'] as $category)
-                <tr><td>{{ $category['name'] }}</td><td class="number">{{ $category['count'] }}</td></tr>
+                <tr>
+                    <td>{{ $category['name'] }}</td>
+                    <td class="number">{{ $category['count'] }}</td>
+                    <td class="number">{{ $category['completed_count'] }}</td>
+                    <td class="number">{{ $formatMinutes($category['average_duration_minutes']) }}</td>
+                </tr>
             @endforeach
         </tbody>
     </table>

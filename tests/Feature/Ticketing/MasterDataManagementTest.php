@@ -4,7 +4,7 @@ use App\Models\Category;
 use App\Models\Department;
 use App\Models\ItPersonnel;
 use App\Models\Ticket;
-use App\Models\TicketAssignment;
+use App\Models\TicketResolution;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -119,7 +119,7 @@ test('an admin can manage IT personnel without creating login accounts', functio
 
     expect(User::query()->count())->toBe($initialUserCount);
 
-    TicketAssignment::factory()->for($personnel, 'personnel')->create();
+    TicketResolution::factory()->for($personnel, 'personnel')->create();
 
     $this->actingAs($admin)
         ->delete(route('admin.it-personnel.destroy', $personnel))

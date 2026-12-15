@@ -14,9 +14,9 @@ Dokumen kebutuhan ada di `prd.md`, checklist pengembangan di `todo.md`.
 | Autentikasi | Laravel Fortify (login/logout, reset password)                                |
 | Testing     | Pest                                                                          |
 
-> Catatan: PRD merekomendasikan Blade, tetapi proyek awal sudah berupa
-> Laravel React Starter Kit yang berfungsi penuh. Keputusan mempertahankan
-> React/Inertia didokumentasikan di `docs/development-notes.md`.
+> Catatan: PRD v2.6 menetapkan React 19 + Inertia v3 sebagai stack aktual.
+> Keputusan arsitektur frontend didokumentasikan di
+> `docs/development-notes.md`.
 
 ## Instalasi
 
@@ -63,7 +63,31 @@ TICKETING_ADMIN_PASSWORD=
 ```
 
 Jika `TICKETING_ADMIN_PASSWORD` kosong, nilai default `password` digunakan.
-Ganti password setelah login pertama.
+Ganti password setelah login pertama. Untuk mengatur ulang password akun Admin
+bersama, jalankan command interaktif berikut (minimal 14 karakter):
+
+```bash
+php artisan admin:password
+```
+
+## Undangan Akun dan Reset Password
+
+Akun User hanya dibuat oleh Admin melalui **Kelola User → Tambah User**. Admin
+mengisi nama, email, dan departemen; Admin tidak mengisi atau melihat password
+User.
+
+- Akun baru berstatus **Menunggu aktivasi** dan tidak dapat login.
+- Sistem mengirim email undangan berisi tautan atur password yang berlaku 7 hari
+  dan hanya dapat dipakai satu kali.
+- Setelah password diatur, status akun menjadi **Aktif**.
+- Untuk akun yang belum aktivasi, Admin dapat memilih **Kirim ulang tautan**.
+- Untuk akun aktif, Admin dapat memilih **Kirim** tautan reset password (berlaku
+  60 menit).
+- Jika pengiriman email gagal, akun tetap tersimpan dan Admin melihat pesan
+  kegagalan untuk mencoba lagi.
+
+Email dikirim melalui SMTP cPanel. Isi variabel `MAIL_*` di `.env` dengan kotak
+surat pengirim khusus (misalnya `no-reply@` domain perusahaan).
 
 ## Database
 
@@ -93,6 +117,7 @@ DB_PORT=3306
 DB_DATABASE=ticketing_it
 DB_USERNAME=ticketing
 DB_PASSWORD="password-kuat"
+DB_TIMEZONE=+08:00
 ```
 
 Lalu jalankan `php artisan migrate --seed`. Test suite tetap memakai SQLite
@@ -133,17 +158,16 @@ atur dengan `--days` (nilai `0` mencoba semua umur):
 php artisan tickets:retry-notifications --days=3 --limit=25
 ```
 
-Riwayat pengiriman dan tombol kirim ulang tersedia di halaman Admin
-**Log Notifikasi** (`/admin/notifications`).
+Riwayat pengiriman tersedia di halaman Admin **Log Notifikasi**
+(`/admin/notifications`). Halaman ini menampilkan ringkasan status, pesan
+notifikasi lengkap, status pengiriman, tombol kirim ulang untuk log gagal, dan
+tombol **Hapus Semua Log** untuk membersihkan riwayat lama.
 
 ## Backup dan Restore Database
 
-Command `backup:database` membuat snapshot sesuai driver koneksi aktif:
-
-- MySQL memakai `mysqldump` dan menghasilkan `ticketing-YYYYmmdd-HHmmss.sql`.
-- SQLite memakai `VACUUM INTO` dan menghasilkan `ticketing-YYYYmmdd-HHmmss.sqlite`.
-
-Snapshot disimpan di `storage/app/backups`:
+Command `backup:database` membuat snapshot MySQL dengan `mysqldump` dan
+menghasilkan `ticketing-YYYYmmdd-HHmmss.sql`. Snapshot disimpan di
+`storage/app/backups`:
 
 ```bash
 php artisan backup:database
@@ -156,8 +180,11 @@ php artisan backup:database --keep=7 --path=/path/backup
 ```
 
 `--keep` membatasi jumlah snapshot terbaru yang disimpan (default 7, `0` =
-simpan semua, berlaku untuk kedua format). Untuk memulihkan MySQL, hentikan
-aplikasi dan worker, lalu impor snapshot:
+simpan semua). Backup dijadwalkan otomatis setiap hari pukul 01:00 WITA melalui
+`routes/console.php`; pastikan cron `php artisan schedule:run` berjalan di
+server.
+
+Untuk memulihkan MySQL, hentikan aplikasi dan worker, lalu impor snapshot:
 
 ```bash
 php artisan down
@@ -167,14 +194,9 @@ php artisan up
 php artisan migrate:status
 ```
 
-Untuk SQLite, ganti file database aktif dengan snapshot `.sqlite`:
-
-```bash
-php artisan down
-cp storage/app/backups/ticketing-YYYYmmdd-HHmmss.sqlite database/database.sqlite
-php artisan up
-php artisan migrate:status
-```
+Prosedur restore ini sudah diuji pada database pengembangan: snapshot
+dipulihkan dengan `mysql`, lalu data dan jumlah baris tabel utama diverifikasi
+sama dengan kondisi saat snapshot dibuat.
 
 ## Input Tiket oleh Admin
 
@@ -184,8 +206,16 @@ tiket dari menu **Semua Tiket → Buat Tiket (laporan langsung)** di
 di halaman "Tiket Saya" milik user tersebut. Prioritas boleh diisi saat itu
 atau dikosongkan. Tiket yang diinput Admin tidak mengirim notifikasi Telegram.
 Jika terjadi salah input, Admin dapat menghapus tiket dari halaman detail;
-penghapusan permanen juga menghapus lampiran dan riwayat tiket serta membatalkan
-notifikasi yang belum terkirim.
+penghapusan permanen juga menghapus lampiran, riwayat tiket, dan seluruh log
+notifikasi tiket tersebut.
+
+## Ekspor Data Tiket
+
+Menu **Semua Tiket** memiliki tombol **Ekspor Excel** yang mengunduh seluruh
+tiket, atau hanya tiket yang cocok dengan filter aktif, sebagai berkas `.xlsx`.
+Berkas memuat nomor, judul, deskripsi, pelapor, departemen, kategori, lokasi,
+informasi aset, prioritas, status, waktu dibuat/mulai/selesai/ditutup, durasi,
+status SLA, personel penyelesai, ringkasan penyelesaian, dan rating.
 
 ## Lampiran Tiket
 
@@ -219,11 +249,11 @@ bulan lain: jumlah tiket dibuat/selesai/aktif, sebaran per status, kategori,
 dan departemen, serta rata-rata waktu respons dan penyelesaian. Data yang sama
 dirangkum pada dashboard Admin.
 
-- **Ekspor CSV**: `/admin/reports/export?year=2026&month=12`
+- **Ekspor Excel**: `/admin/reports/export?year=2026&month=12`
 - **Halaman cetak**: `/admin/reports/print?year=2026&month=12`
 
-Ekspor memakai CSV dan HTML siap cetak sehingga tidak memerlukan dependensi
-Excel/PDF tambahan.
+Ekspor menghasilkan berkas Excel `.xlsx` dan halaman cetak memakai HTML siap
+cetak, sehingga tidak memerlukan dependensi Excel/PDF tambahan.
 
 ## Penutupan Tiket Otomatis
 

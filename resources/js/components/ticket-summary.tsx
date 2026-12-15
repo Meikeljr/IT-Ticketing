@@ -18,8 +18,8 @@ export function StatusSummary({
     totals: { all: number; active: number };
 }) {
     return (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="card-hover">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            <Card className="card-hover border-primary/15">
                 <CardHeader>
                     <CardDescription>Total Tiket</CardDescription>
                     <CardTitle className="text-3xl">{totals.all}</CardTitle>

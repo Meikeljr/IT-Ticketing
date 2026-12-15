@@ -25,7 +25,7 @@ export function Pagination({
                         href={link.url}
                         preserveScroll
                         className={cn(
-                            'rounded-md border px-3 py-1 text-sm transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-[0.96] motion-reduce:scale-100',
+                            'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-sm transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-[0.96] motion-reduce:scale-100',
                             link.active
                                 ? 'border-primary bg-primary text-primary-foreground shadow-sm hover:bg-primary/90'
                                 : 'hover:border-primary/30 hover:bg-muted',

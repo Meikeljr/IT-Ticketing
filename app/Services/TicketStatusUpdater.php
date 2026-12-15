@@ -35,6 +35,7 @@ class TicketStatusUpdater
         DB::transaction(function () use ($ticket, $oldStatus, $newStatus, $changedBy, $note): void {
             $ticket->forceFill([
                 'status' => $newStatus,
+                'started_at' => $this->startedAt($ticket, $newStatus),
                 'resolved_at' => $this->resolvedAt($ticket, $newStatus),
                 'closed_at' => $this->closedAt($ticket, $newStatus),
             ])->save();
@@ -46,6 +47,13 @@ class TicketStatusUpdater
                 'note' => $note,
             ]);
         });
+    }
+
+    private function startedAt(Ticket $ticket, TicketStatus $newStatus): ?DateTimeInterface
+    {
+        return $newStatus === TicketStatus::InProgress
+            ? $ticket->started_at ?? now()
+            : $ticket->started_at;
     }
 
     private function resolvedAt(Ticket $ticket, TicketStatus $newStatus): ?DateTimeInterface

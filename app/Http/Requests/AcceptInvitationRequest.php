@@ -2,18 +2,20 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\PasswordValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
-class SyncTicketAssignmentsRequest extends FormRequest
+class AcceptInvitationRequest extends FormRequest
 {
+    use PasswordValidationRules;
+
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return $this->user()?->can('assign', $this->route('ticket')) ?? false;
+        return true;
     }
 
     /**
@@ -24,12 +26,7 @@ class SyncTicketAssignmentsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'personnel_ids' => ['present', 'array'],
-            'personnel_ids.*' => [
-                'integer',
-                'distinct',
-                Rule::exists('it_personnel', 'id')->where('is_active', true),
-            ],
+            'password' => $this->passwordRules(),
         ];
     }
 }

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\ReportExcelExporter;
 use App\Services\TicketReport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportController extends Controller
 {
@@ -37,69 +40,24 @@ class ReportController extends Controller
      */
     public function index(Request $request, TicketReport $reports): Response
     {
-        [$year, $month] = $this->period($request);
+        $report = $this->resolveReport($request, $reports);
 
         return Inertia::render('admin/reports/index', [
-            'report' => $reports->forMonth($year, $month),
+            'report' => $report,
             'months' => $this->monthOptions(),
-            'years' => $this->yearOptions($year),
+            'years' => $this->yearOptions($report['period']['year']),
         ]);
     }
 
     /**
-     * Download the monthly report as CSV.
+     * Download the monthly report as an Excel workbook.
      */
-    public function export(Request $request, TicketReport $reports): StreamedResponse
-    {
-        [$year, $month] = $this->period($request);
-        $report = $reports->forMonth($year, $month);
-
-        $filename = sprintf('laporan-tiket-%04d-%02d.csv', $year, $month);
-
-        return response()->streamDownload(function () use ($report): void {
-            $handle = fopen('php://output', 'w');
-
-            if ($handle === false) {
-                return;
-            }
-
-            fputcsv($handle, ['Laporan Tiket IT']);
-            fputcsv($handle, ['Periode', $report['period']['label']]);
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Ringkasan', 'Nilai']);
-            fputcsv($handle, ['Tiket dibuat', $report['totals']['created']]);
-            fputcsv($handle, ['Tiket selesai', $report['totals']['resolved']]);
-            fputcsv($handle, ['Tiket aktif', $report['totals']['active']]);
-            fputcsv($handle, [
-                'Rata-rata waktu respons (jam)',
-                $report['response']['average_hours'] ?? '-',
-            ]);
-            fputcsv($handle, [
-                'Rata-rata waktu penyelesaian (jam)',
-                $report['resolution']['average_hours'] ?? '-',
-            ]);
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Status', 'Jumlah']);
-            foreach ($report['statusCounts'] as $status) {
-                fputcsv($handle, [$status['label'], $status['count']]);
-            }
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Kategori', 'Jumlah']);
-            foreach ($report['categories'] as $category) {
-                fputcsv($handle, [$category['name'], $category['count']]);
-            }
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Departemen', 'Jumlah']);
-            foreach ($report['departments'] as $department) {
-                fputcsv($handle, [$department['name'], $department['count']]);
-            }
-
-            fclose($handle);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    public function export(
+        Request $request,
+        TicketReport $reports,
+        ReportExcelExporter $exporter,
+    ): BinaryFileResponse {
+        return $exporter->download($this->resolveReport($request, $reports));
     }
 
     /**
@@ -107,27 +65,47 @@ class ReportController extends Controller
      */
     public function print(Request $request, TicketReport $reports): View
     {
-        [$year, $month] = $this->period($request);
-
         return view('reports.print', [
-            'report' => $reports->forMonth($year, $month),
+            'report' => $this->resolveReport($request, $reports),
         ]);
     }
 
     /**
-     * @return array{0: int, 1: int}
+     * @return array<string, mixed>
      */
-    private function period(Request $request): array
+    private function resolveReport(Request $request, TicketReport $reports): array
     {
         $validated = $request->validate([
             'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => [
+                'nullable',
+                'date_format:Y-m-d',
+                Rule::when($request->filled('date_from'), ['after_or_equal:date_from']),
+            ],
         ]);
 
-        return [
-            (int) ($validated['year'] ?? now()->year),
-            (int) ($validated['month'] ?? now()->month),
-        ];
+        $year = (int) ($validated['year'] ?? now()->year);
+        $month = (int) ($validated['month'] ?? now()->month);
+        $dateFrom = $validated['date_from'] ?? null;
+        $dateTo = $validated['date_to'] ?? null;
+
+        if ($dateFrom !== null || $dateTo !== null) {
+            $tz = config('app.timezone');
+            $start = $dateFrom !== null
+                ? Carbon::createFromFormat('Y-m-d', $dateFrom, $tz)->startOfDay()
+                : Carbon::createFromFormat('Y-m-d', $dateTo, $tz)->startOfMonth();
+            $end = $dateTo !== null
+                ? Carbon::createFromFormat('Y-m-d', $dateTo, $tz)->endOfDay()
+                : Carbon::createFromFormat('Y-m-d', $dateFrom, $tz)->endOfMonth();
+
+            $label = ($dateFrom ?? '...').' – '.($dateTo ?? '...');
+
+            return $reports->forPeriod($start, $end, $label, $year, $month, $dateFrom, $dateTo);
+        }
+
+        return $reports->forMonth($year, $month);
     }
 
     /**

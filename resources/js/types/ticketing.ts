@@ -8,7 +8,10 @@ export type TicketSummary = {
     priority_label: string | null;
     category: string | null;
     department: string | null;
+    location_text?: string | null;
     creator?: string | null;
+    duration_minutes?: number | null;
+    sla_status?: 'met' | 'not_met' | 'within';
     created_at: string | null;
 };
 
@@ -24,11 +27,13 @@ export type TicketDetail = {
     priority_label: string | null;
     category: string | null;
     department: string | null;
+    location_text?: string | null;
     creator?: {
         name: string | null;
         email: string | null;
     };
     created_at: string | null;
+    started_at?: string | null;
     resolved_at: string | null;
     closed_at: string | null;
 };
@@ -50,13 +55,6 @@ export type TicketStatusHistoryItem = {
     changed_by?: string | null;
     note?: string | null;
     created_at: string | null;
-};
-
-export type TicketAssignmentItem = {
-    id: number;
-    personnel: string | null;
-    assigned_at: string;
-    unassigned_at: string | null;
 };
 
 export type TicketResolutionItem = {
@@ -103,6 +101,8 @@ export type TicketMonthlyReport = {
         label: string;
         start: string;
         end: string;
+        date_from?: string | null;
+        date_to?: string | null;
     };
     totals: {
         created: number;
@@ -111,16 +111,34 @@ export type TicketMonthlyReport = {
         response_measured: number;
         resolution_measured: number;
     };
+    sla: {
+        met: number;
+        not_met: number;
+        compliance_percent: number | null;
+    };
     statusCounts: StatusCount[];
-    categories: TicketCountItem[];
+    categories: TicketCategoryStat[];
     departments: TicketCountItem[];
-    response: { average_hours: number | null };
-    resolution: { average_hours: number | null };
+    response: {
+        average_hours: number | null;
+        average_minutes: number | null;
+    };
+    resolution: {
+        average_hours: number | null;
+        average_minutes: number | null;
+    };
 };
 
 export type TicketCountItem = {
     name: string;
     count: number;
+};
+
+export type TicketCategoryStat = {
+    name: string;
+    count: number;
+    completed_count: number;
+    average_duration_minutes: number | null;
 };
 
 export type TicketSlaSummary = {
@@ -146,6 +164,7 @@ export type NotificationLogItem = {
     channel: string;
     event_type: string;
     destination: string | null;
+    message: string;
     status: string;
     status_label: string;
     response: string | null;
@@ -160,6 +179,7 @@ export type ManagedUser = {
     department_id: number | null;
     department: string | null;
     is_active: boolean;
+    account_status: 'pending' | 'active' | 'inactive';
     tickets_count: number;
     created_at: string | null;
 };
@@ -184,7 +204,6 @@ export type ItPersonnelItem = {
     id: number;
     name: string;
     is_active: boolean;
-    assignments_count: number;
     resolutions_count: number;
 };
 

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime, formatDuration, formatFileSize } from '@/lib/utils';
 import {
+    activities as adminTicketActivities,
     destroy as adminTicketDestroy,
     index as adminTicketsIndex,
     priority as adminTicketPriority,
@@ -16,6 +17,7 @@ import {
     status as adminTicketStatus,
 } from '@/routes/admin/tickets';
 import type {
+    TicketActivityItem,
     TicketAttachmentItem,
     TicketChoice,
     TicketDetail,
@@ -32,11 +34,20 @@ type Props = {
     canResolve: boolean;
     priorities: TicketChoice[];
     itPersonnel: TicketOption[];
+    activities: TicketActivityItem[];
+    activityTypes: TicketChoice[];
+    visibilities: TicketChoice[];
     resolutions: TicketResolutionItem[];
     statusHistories: TicketStatusHistoryItem[];
     attachments: TicketAttachmentItem[];
     rating: TicketRatingItem | null;
     sla: TicketSlaSummary;
+};
+
+const activityTypeLabels: Record<string, string> = {
+    troubleshooting: 'Troubleshooting',
+    note: 'Catatan',
+    update: 'Pembaruan',
 };
 
 const slaStatusPresentation: Record<
@@ -65,6 +76,9 @@ export default function AdminTicketShow({
     canResolve,
     priorities,
     itPersonnel,
+    activities,
+    activityTypes,
+    visibilities,
     resolutions,
     statusHistories,
     attachments,
@@ -103,7 +117,7 @@ export default function AdminTicketShow({
                         {...adminTicketDestroy.form(ticket.id)}
                         onBefore={() =>
                             window.confirm(
-                                `Hapus tiket ${ticket.ticket_number}? Tiket, lampiran, dan riwayatnya akan dihapus permanen; notifikasi yang belum terkirim dibatalkan.`,
+                                `Hapus tiket ${ticket.ticket_number}? Tiket, lampiran, riwayat, dan seluruh log notifikasinya akan dihapus permanen.`,
                             )
                         }
                     >
@@ -133,8 +147,16 @@ export default function AdminTicketShow({
                         <Info label="Kategori" value={ticket.category} />
                         <Info label="Departemen" value={ticket.department} />
                         <Info
+                            label="Lokasi"
+                            value={ticket.location_text ?? null}
+                        />
+                        <Info
                             label="Dibuat"
                             value={formatDateTime(ticket.created_at)}
+                        />
+                        <Info
+                            label="Waktu mulai"
+                            value={formatDateTime(ticket.started_at ?? null)}
                         />
                         <Info
                             label="Diselesaikan"
@@ -511,6 +533,194 @@ export default function AdminTicketShow({
                                 ))}
                             </ol>
                         )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Aktivitas</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {activities.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada aktivitas.
+                            </p>
+                        ) : (
+                            <ol className="space-y-4">
+                                {activities.map((activity) => (
+                                    <li
+                                        key={activity.id}
+                                        className="space-y-1 border-l-2 border-primary/40 pl-4"
+                                    >
+                                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                            <span>
+                                                {formatDateTime(
+                                                    activity.created_at,
+                                                )}
+                                            </span>
+                                            <span className="font-medium text-foreground">
+                                                {activityTypeLabels[
+                                                    activity.activity_type
+                                                ] ?? activity.activity_type}
+                                            </span>
+                                            <span
+                                                className={
+                                                    activity.visibility ===
+                                                    'internal'
+                                                        ? 'rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+                                                        : 'rounded-full bg-sky-100 px-2 py-0.5 text-sky-800 dark:bg-sky-950 dark:text-sky-200'
+                                                }
+                                            >
+                                                {activity.visibility_label ??
+                                                    (activity.visibility ===
+                                                    'internal'
+                                                        ? 'Internal'
+                                                        : 'Publik')}
+                                            </span>
+                                            {activity.personnel && (
+                                                <span>
+                                                    {activity.personnel}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="text-sm whitespace-pre-line">
+                                            {activity.description}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+
+                        <Form
+                            {...adminTicketActivities.form(ticket.id)}
+                            resetOnSuccess={['description']}
+                            className="space-y-4 rounded-lg border p-4"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <p className="text-sm font-medium">
+                                        Tambah aktivitas
+                                    </p>
+                                    <div className="grid gap-4 sm:grid-cols-3">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="activity_type">
+                                                Jenis aktivitas
+                                            </Label>
+                                            <select
+                                                id="activity_type"
+                                                name="activity_type"
+                                                required
+                                                defaultValue={
+                                                    activityTypes[0]
+                                                        ?.value ?? 'note'
+                                                }
+                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                            >
+                                                {activityTypes.map((type) => (
+                                                    <option
+                                                        key={type.value}
+                                                        value={type.value}
+                                                    >
+                                                        {type.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError
+                                                message={errors.activity_type}
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="visibility">
+                                                Visibilitas
+                                            </Label>
+                                            <select
+                                                id="visibility"
+                                                name="visibility"
+                                                required
+                                                defaultValue="public"
+                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                            >
+                                                {visibilities.map(
+                                                    (visibility) => (
+                                                        <option
+                                                            key={
+                                                                visibility.value
+                                                            }
+                                                            value={
+                                                                visibility.value
+                                                            }
+                                                        >
+                                                            {
+                                                                visibility.label
+                                                            }
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                            <InputError
+                                                message={errors.visibility}
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="it_personnel_id">
+                                                Personel IT (opsional)
+                                            </Label>
+                                            <select
+                                                id="it_personnel_id"
+                                                name="it_personnel_id"
+                                                defaultValue=""
+                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                            >
+                                                <option value="">
+                                                    Tanpa personel
+                                                </option>
+                                                {itPersonnel.map(
+                                                    (person) => (
+                                                        <option
+                                                            key={person.id}
+                                                            value={person.id}
+                                                        >
+                                                            {person.name}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                            <InputError
+                                                message={errors.it_personnel_id}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="description">
+                                            Deskripsi aktivitas
+                                        </Label>
+                                        <textarea
+                                            id="description"
+                                            name="description"
+                                            required
+                                            rows={3}
+                                            maxLength={5000}
+                                            placeholder="Tulis catatan internal atau pembaruan untuk pelapor."
+                                            className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                        />
+                                        <InputError
+                                            message={errors.description}
+                                        />
+                                    </div>
+
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                    >
+                                        {processing && <Spinner />}
+                                        Tambah Aktivitas
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
                     </CardContent>
                 </Card>
 

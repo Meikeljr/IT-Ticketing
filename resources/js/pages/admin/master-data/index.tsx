@@ -750,8 +750,8 @@ function PersonnelSection({ itPersonnel }: { itPersonnel: ItPersonnelItem[] }) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <p className="text-xs text-muted-foreground">
-                        Data personel IT digunakan untuk penugasan, catatan
-                        aktivitas, dan penyelesaian internal (bukan akun login
+                        Data personel IT digunakan untuk mencatat aktivitas dan
+                        personel yang menyelesaikan tiket (bukan akun login
                         aplikasi).
                     </p>
                     <form onSubmit={submitCreate} className="space-y-4">
@@ -784,7 +784,7 @@ function PersonnelSection({ itPersonnel }: { itPersonnel: ItPersonnelItem[] }) {
                                 }
                                 className="size-4 rounded border-input accent-primary"
                             />
-                            <span>Aktif untuk penugasan</span>
+                            <span>Aktif untuk penyelesaian tiket</span>
                         </label>
                         <Button type="submit" disabled={createForm.processing}>
                             {createForm.processing && <Spinner />}
@@ -807,7 +807,7 @@ function PersonnelSection({ itPersonnel }: { itPersonnel: ItPersonnelItem[] }) {
                                         Nama
                                     </th>
                                     <th className="px-3 py-2 font-medium">
-                                        Penugasan
+                                        Penyelesaian
                                     </th>
                                     <th className="px-3 py-2 font-medium">
                                         Status
@@ -837,7 +837,7 @@ function PersonnelSection({ itPersonnel }: { itPersonnel: ItPersonnelItem[] }) {
                                                 {person.name}
                                             </td>
                                             <td className="px-3 py-2.5">
-                                                {person.assignments_count}
+                                                {person.resolutions_count}
                                             </td>
                                             <td className="px-3 py-2.5">
                                                 <StatusPill
@@ -912,7 +912,7 @@ function PersonnelSection({ itPersonnel }: { itPersonnel: ItPersonnelItem[] }) {
                                 }
                                 className="size-4 rounded border-input accent-primary"
                             />
-                            <span>Aktif untuk penugasan</span>
+                            <span>Aktif untuk penyelesaian tiket</span>
                         </label>
                         <DialogFooter>
                             <Button

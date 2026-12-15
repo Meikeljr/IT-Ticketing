@@ -157,67 +157,6 @@ test('a user cannot change the ticket status or priority', function () {
         ->and($ticket->statusHistories()->count())->toBe(0);
 });
 
-test('an admin can assign one or multiple IT personnel and preserve unassignment history', function () {
-    $admin = User::factory()->admin()->create();
-    $ticket = Ticket::factory()->create();
-    $andi = ItPersonnel::factory()->create(['name' => 'Andi']);
-    $budi = ItPersonnel::factory()->create(['name' => 'Budi']);
-    $citra = ItPersonnel::factory()->create(['name' => 'Citra']);
-
-    $this->actingAs($admin)
-        ->put(route('admin.tickets.assignments', $ticket), [
-            'personnel_ids' => [$andi->id],
-        ])
-        ->assertRedirect(route('admin.tickets.show', $ticket));
-
-    expect($ticket->assignments()->whereNull('unassigned_at')->pluck('it_personnel_id')->all())
-        ->toBe([$andi->id]);
-
-    $this->actingAs($admin)
-        ->put(route('admin.tickets.assignments', $ticket), [
-            'personnel_ids' => [$budi->id, $citra->id],
-        ])
-        ->assertRedirect(route('admin.tickets.show', $ticket));
-
-    $assignments = $ticket->assignments()->orderBy('id')->get();
-
-    expect($assignments)->toHaveCount(3)
-        ->and($assignments->firstWhere('it_personnel_id', $andi->id)?->unassigned_at)->not->toBeNull()
-        ->and($assignments->whereNull('unassigned_at')->pluck('it_personnel_id')->sort()->values()->all())
-        ->toBe([$budi->id, $citra->id]);
-
-    $this->actingAs($admin)
-        ->put(route('admin.tickets.assignments', $ticket), [
-            'personnel_ids' => [$andi->id],
-        ])
-        ->assertRedirect(route('admin.tickets.show', $ticket));
-
-    expect($ticket->assignments()->count())->toBe(4)
-        ->and($ticket->assignments()->whereNull('unassigned_at')->pluck('it_personnel_id')->all())
-        ->toBe([$andi->id]);
-});
-
-test('inactive IT personnel cannot be assigned and users cannot modify assignments', function () {
-    $admin = User::factory()->admin()->create();
-    $user = User::factory()->create();
-    $ticket = Ticket::factory()->for($user, 'creator')->create();
-    $inactive = ItPersonnel::factory()->inactive()->create();
-
-    $this->actingAs($admin)
-        ->put(route('admin.tickets.assignments', $ticket), [
-            'personnel_ids' => [$inactive->id],
-        ])
-        ->assertSessionHasErrors('personnel_ids.0');
-
-    $this->actingAs($user)
-        ->put(route('admin.tickets.assignments', $ticket), [
-            'personnel_ids' => [],
-        ])
-        ->assertForbidden();
-
-    expect($ticket->assignments()->count())->toBe(0);
-});
-
 test('an admin can add internal and public activities and internal notes stay hidden from users', function () {
     $admin = User::factory()->admin()->create();
     $user = User::factory()->create();
@@ -259,6 +198,24 @@ test('an admin can add internal and public activities and internal notes stay hi
             ->missing('activities.0.personnel')
             ->missing('activities.0.visibility'),
         );
+});
+
+test('an admin can add an activity without assigning it personnel', function () {
+    $admin = User::factory()->admin()->create();
+    $ticket = Ticket::factory()->create();
+
+    $this->actingAs($admin)
+        ->post(route('admin.tickets.activities', $ticket), [
+            'activity_type' => 'note',
+            'visibility' => ActivityVisibility::Public->value,
+            'description' => 'Pembaruan tanpa personel.',
+        ])
+        ->assertRedirect(route('admin.tickets.show', $ticket));
+
+    $activity = $ticket->activities()->sole();
+
+    expect($activity->it_personnel_id)->toBeNull()
+        ->and($activity->description)->toBe('Pembaruan tanpa personel.');
 });
 
 test('a user cannot post ticket activities and invalid activity input is rejected', function () {
@@ -407,10 +364,7 @@ test('an admin can delete a ticket and clean up its attachments', function () {
     $this->assertDatabaseMissing('tickets', ['id' => $ticket->id]);
     $this->assertDatabaseMissing('ticket_attachments', ['id' => $attachment->id]);
     $this->assertDatabaseMissing('notification_logs', ['id' => $pendingNotificationLog->id]);
-    $this->assertDatabaseHas('notification_logs', [
-        'id' => $sentNotificationLog->id,
-        'ticket_id' => null,
-    ]);
+    $this->assertDatabaseMissing('notification_logs', ['id' => $sentNotificationLog->id]);
     Storage::disk('local')->assertMissing($attachment->path);
 });
 

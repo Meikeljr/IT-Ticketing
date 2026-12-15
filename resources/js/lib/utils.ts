@@ -16,10 +16,13 @@ export function formatDateTime(value: string | null): string {
         return '-';
     }
 
-    return new Intl.DateTimeFormat('id-ID', {
+    const formatted = new Intl.DateTimeFormat('id-ID', {
         dateStyle: 'medium',
         timeStyle: 'short',
+        timeZone: 'Asia/Makassar',
     }).format(new Date(value));
+
+    return `${formatted} WITA`;
 }
 
 export function formatDuration(minutes: number | null): string {

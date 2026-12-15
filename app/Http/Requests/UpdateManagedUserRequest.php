@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class UpdateManagedUserRequest extends FormRequest
 {
@@ -41,7 +40,6 @@ class UpdateManagedUserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($targetUser->id),
             ],
-            'password' => ['nullable', 'string', Password::default()],
             'department_id' => ['required', 'integer', Rule::exists('departments', 'id')],
             'is_active' => ['required', 'boolean'],
         ];

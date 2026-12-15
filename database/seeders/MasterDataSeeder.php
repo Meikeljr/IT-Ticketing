@@ -14,29 +14,34 @@ class MasterDataSeeder extends Seeder
     public function run(): void
     {
         $departments = [
-            'Keuangan',
-            'Sumber Daya Manusia',
-            'Operasional',
-            'Pemasaran',
-            'Umum',
+            'Production',
+            'Finance & Accounting',
+            'Technical',
+            'HSE',
+            'Business Support',
+            'Logistik',
         ];
 
         foreach ($departments as $name) {
-            Department::updateOrCreate(['name' => $name]);
+            Department::firstOrCreate(['name' => $name]);
         }
 
         $categories = [
-            'Jaringan dan Internet',
-            'Perangkat Komputer',
-            'Aplikasi dan Software',
-            'Email dan Akun',
-            'Printer dan Periferal',
+            'Network',
+            'Hardware',
+            'Software',
+            'Aplikasi',
+            'Email',
+            'User Error',
         ];
 
         foreach ($categories as $name) {
-            Category::updateOrCreate(
+            Category::firstOrCreate(
                 ['name' => $name],
-                ['is_active' => true],
+                [
+                    'is_active' => true,
+                    'sla_resolution_hours' => 2,
+                ],
             );
         }
     }

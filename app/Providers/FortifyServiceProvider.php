@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -30,6 +32,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureActions();
+        $this->configureAuthentication();
         $this->configureViews();
         $this->configureRateLimiting();
     }
@@ -41,6 +44,27 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+    }
+
+    /**
+     * Reject credentials for accounts that are inactive or not activated yet.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $email = Str::lower((string) $request->input(Fortify::username()));
+            $user = User::query()->where('email', $email)->first();
+
+            if ($user === null) {
+                return null;
+            }
+
+            if (! Hash::check((string) $request->input('password'), $user->password)) {
+                return null;
+            }
+
+            return $user->canLogin() ? $user : null;
+        });
     }
 
     /**
@@ -95,6 +119,20 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by(
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
             );
+        });
+
+        RateLimiter::for('password-reset', function (Request $request) {
+            $user = $request->route('user');
+            $email = $user instanceof User ? $user->email : (string) $request->input('email');
+
+            return Limit::perHour(3)->by(Str::lower($email).'|'.$request->ip());
+        });
+
+        RateLimiter::for('invitation-resend', function (Request $request) {
+            $user = $request->route('user');
+            $key = $user instanceof User ? (string) $user->getKey() : (string) $user;
+
+            return Limit::perHour(3)->by($key.'|'.$request->ip());
         });
     }
 }

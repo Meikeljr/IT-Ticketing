@@ -20,6 +20,7 @@ test('a user can upload attachments when creating a ticket', function () {
     $category = Category::factory()->create();
 
     $this->actingAs($user)->post(route('tickets.store'), [
+        'department_id' => $user->department_id,
         'category_id' => $category->id,
         'description' => 'Layar laptop berkedip dan menampilkan garis.',
         'attachments' => [
@@ -117,6 +118,7 @@ test('unsupported attachment types are rejected', function () {
     $category = Category::factory()->create();
 
     $this->actingAs($user)->post(route('tickets.store'), [
+        'department_id' => $user->department_id,
         'category_id' => $category->id,
         'description' => 'Lampiran berbahaya.',
         'attachments' => [

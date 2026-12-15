@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class StoreManagedUserRequest extends FormRequest
 {
@@ -27,9 +26,7 @@ class StoreManagedUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', Password::default()],
             'department_id' => ['required', 'integer', Rule::exists('departments', 'id')],
-            'is_active' => ['sometimes', 'boolean'],
         ];
     }
 }

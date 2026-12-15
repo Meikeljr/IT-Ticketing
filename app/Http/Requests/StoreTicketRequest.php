@@ -7,7 +7,6 @@ use App\Models\Ticket;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class StoreTicketRequest extends FormRequest
 {
@@ -27,6 +26,7 @@ class StoreTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'department_id' => ['required', 'integer', Rule::exists('departments', 'id')],
             'category_id' => [
                 'required',
                 'integer',
@@ -34,6 +34,7 @@ class StoreTicketRequest extends FormRequest
             ],
             'description' => ['required', 'string', 'max:5000'],
             'asset_information' => ['nullable', 'string', 'max:2000'],
+            'location_text' => ['nullable', 'string', 'max:100'],
             'priority' => ['nullable', Rule::enum(TicketPriority::class)],
             'attachments' => ['nullable', 'array', 'max:5'],
             'attachments.*' => [
@@ -41,25 +42,6 @@ class StoreTicketRequest extends FormRequest
                 'max:5120',
                 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx,txt,zip',
             ],
-        ];
-    }
-
-    /**
-     * Get additional validation rules for the authenticated user's department.
-     *
-     * @return array<int, \Closure>
-     */
-    public function after(): array
-    {
-        return [
-            function (Validator $validator): void {
-                if ($this->user()?->department_id === null) {
-                    $validator->errors()->add(
-                        'department_id',
-                        __('Akun Anda belum memiliki departemen. Hubungi admin.'),
-                    );
-                }
-            },
         ];
     }
 }

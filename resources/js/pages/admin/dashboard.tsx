@@ -7,6 +7,7 @@ import {
     TicketsLink,
 } from '@/components/ticket-summary';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatDuration } from '@/lib/utils';
 import { index as reportsIndex } from '@/routes/admin/reports';
 import { index as adminTicketsIndex } from '@/routes/admin/tickets';
 import type {
@@ -28,8 +29,8 @@ export default function AdminDashboard({
     recentTickets,
     monthlyReport,
 }: Props) {
-    const responseAverage = monthlyReport.response.average_hours;
-    const resolutionAverage = monthlyReport.resolution.average_hours;
+    const responseAverage = monthlyReport.response.average_minutes;
+    const resolutionAverage = monthlyReport.resolution.average_minutes;
 
     return (
         <>
@@ -79,7 +80,7 @@ export default function AdminDashboard({
                             value={
                                 responseAverage === null
                                     ? '-'
-                                    : `${responseAverage} jam`
+                                    : formatDuration(responseAverage)
                             }
                         />
                         <Stat
@@ -87,7 +88,7 @@ export default function AdminDashboard({
                             value={
                                 resolutionAverage === null
                                     ? '-'
-                                    : `${resolutionAverage} jam`
+                                    : formatDuration(resolutionAverage)
                             }
                         />
                     </CardContent>

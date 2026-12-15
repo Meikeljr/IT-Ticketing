@@ -15,13 +15,13 @@ class ItPersonnelSeeder extends Seeder
     public function run(): void
     {
         $personnel = [
-            'Budi Santoso',
-            'Siti Rahmawati',
-            'Agus Pratama',
+            'ABDUR ROHMAN',
+            'ARDI PERMANA PUTRA',
+            'MUHAMMAD NANDAARJUNA FADHILLAH',
         ];
 
         foreach ($personnel as $name) {
-            ItPersonnel::updateOrCreate(
+            ItPersonnel::firstOrCreate(
                 ['name' => $name],
                 ['is_active' => true],
             );

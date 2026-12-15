@@ -61,6 +61,7 @@ class NotificationLogController extends Controller
                 'channel' => $log->channel,
                 'event_type' => $log->event_type,
                 'destination' => $log->destination,
+                'message' => $log->message,
                 'status' => $log->status->value,
                 'status_label' => $log->status->label(),
                 'response' => $log->response,
@@ -89,6 +90,19 @@ class NotificationLogController extends Controller
                 'sent' => (int) ($counts[NotificationStatus::Sent->value] ?? 0),
                 'failed' => (int) ($counts[NotificationStatus::Failed->value] ?? 0),
             ],
+        ]);
+    }
+
+    /**
+     * Remove every stored notification log.
+     */
+    public function clear(): RedirectResponse
+    {
+        NotificationLog::query()->delete();
+
+        return back()->with('toast', [
+            'type' => 'success',
+            'message' => 'Seluruh log notifikasi berhasil dihapus.',
         ]);
     }
 

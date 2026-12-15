@@ -73,6 +73,10 @@ export default function UserTicketShow({
                         <Info label="Kategori" value={ticket.category} />
                         <Info label="Departemen" value={ticket.department} />
                         <Info
+                            label="Lokasi"
+                            value={ticket.location_text ?? null}
+                        />
+                        <Info
                             label="Dibuat"
                             value={formatDateTime(ticket.created_at)}
                         />
@@ -88,7 +92,7 @@ export default function UserTicketShow({
                         <CardTitle>Deskripsi Masalah</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="whitespace-pre-line text-sm">
+                        <p className="text-sm whitespace-pre-line">
                             {ticket.description}
                         </p>
                     </CardContent>
@@ -99,8 +103,9 @@ export default function UserTicketShow({
                         <CardTitle>Informasi Perangkat/Aset</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="whitespace-pre-line text-sm">
-                            {ticket.asset_information ?? 'Tidak ada informasi aset.'}
+                        <p className="text-sm whitespace-pre-line">
+                            {ticket.asset_information ??
+                                'Tidak ada informasi aset.'}
                         </p>
                     </CardContent>
                 </Card>
@@ -122,9 +127,11 @@ export default function UserTicketShow({
                                         className="border-l-2 border-primary/40 pl-4"
                                     >
                                         <p className="text-xs text-muted-foreground">
-                                            {formatDateTime(activity.created_at)}
+                                            {formatDateTime(
+                                                activity.created_at,
+                                            )}
                                         </p>
-                                        <p className="whitespace-pre-line text-sm">
+                                        <p className="text-sm whitespace-pre-line">
                                             {activity.description}
                                         </p>
                                     </li>
@@ -155,7 +162,7 @@ export default function UserTicketShow({
                                                 resolution.resolved_at,
                                             )}
                                         </p>
-                                        <p className="whitespace-pre-line text-sm">
+                                        <p className="text-sm whitespace-pre-line">
                                             {resolution.resolution_notes}
                                         </p>
                                     </li>
@@ -241,8 +248,8 @@ export default function UserTicketShow({
                                 {({ processing, errors }) => (
                                     <>
                                         <p className="text-sm text-muted-foreground">
-                                            Seberapa puas Anda dengan
-                                            penanganan tiket ini?
+                                            Seberapa puas Anda dengan penanganan
+                                            tiket ini?
                                         </p>
                                         <div className="flex flex-wrap gap-2">
                                             {[1, 2, 3, 4, 5].map((value) => (
@@ -278,7 +285,7 @@ export default function UserTicketShow({
                                                 maxLength={1000}
                                                 rows={3}
                                                 placeholder="Ceritakan pengalaman Anda."
-                                                className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
+                                                className="flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                             />
                                             <InputError
                                                 message={errors.comment}

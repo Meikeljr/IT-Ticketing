@@ -50,14 +50,6 @@ class TicketPolicy
     }
 
     /**
-     * Determine whether the user can assign personnel to the ticket.
-     */
-    public function assign(User $user, Ticket $ticket): bool
-    {
-        return $user->isAdmin();
-    }
-
-    /**
      * Determine whether the user can add activities to the ticket.
      */
     public function addActivity(User $user, Ticket $ticket): bool

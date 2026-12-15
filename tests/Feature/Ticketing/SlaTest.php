@@ -46,20 +46,29 @@ test('category sla overrides the priority defaults', function () {
 test('resolution sla is overdue only for active tickets past the deadline', function () {
     $sla = app(TicketSla::class);
 
-    $overdue = Ticket::factory()->create([
+    $overdue = Ticket::factory()->status(TicketStatus::InProgress)->create([
         'priority' => TicketPriority::High,
         'created_at' => now()->subHours(30),
+        'started_at' => now()->subHours(26),
     ]);
-    $within = Ticket::factory()->create([
+    $unstarted = Ticket::factory()->create([
+        'priority' => TicketPriority::High,
+        'created_at' => now()->subHours(30),
+        'started_at' => null,
+    ]);
+    $within = Ticket::factory()->status(TicketStatus::InProgress)->create([
         'priority' => TicketPriority::High,
         'created_at' => now()->subHours(2),
+        'started_at' => now()->subHour(),
     ]);
     $resolved = Ticket::factory()->status(TicketStatus::Resolved)->create([
         'priority' => TicketPriority::High,
         'created_at' => now()->subHours(30),
+        'started_at' => now()->subHours(26),
     ]);
 
     expect($sla->isResolutionOverdue($overdue))->toBeTrue()
+        ->and($sla->isResolutionOverdue($unstarted))->toBeFalse()
         ->and($sla->isResolutionOverdue($within))->toBeFalse()
         ->and($sla->isResolutionOverdue($resolved))->toBeFalse();
 });
@@ -113,9 +122,10 @@ test('an active ticket within its resolution sla is marked as within sla', funct
 
 test('the admin ticket page exposes the sla summary', function () {
     $admin = User::factory()->admin()->create();
-    $ticket = Ticket::factory()->create([
+    $ticket = Ticket::factory()->status(TicketStatus::InProgress)->create([
         'priority' => TicketPriority::Critical,
         'created_at' => now()->subHours(10),
+        'started_at' => now()->subHours(9),
     ]);
 
     $this->actingAs($admin)

@@ -11,9 +11,9 @@ enum NotificationStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Pending',
-            self::Sent => 'Sent',
-            self::Failed => 'Failed',
+            self::Pending => 'Menunggu',
+            self::Sent => 'Terkirim',
+            self::Failed => 'Gagal',
         };
     }
 }

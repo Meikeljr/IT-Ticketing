@@ -30,22 +30,6 @@ test('changing priority does not queue a telegram notification', function () {
     Queue::assertNothingPushed();
 });
 
-test('assigning personnel does not queue a telegram notification', function () {
-    $admin = User::factory()->admin()->create();
-    $ticket = Ticket::factory()->create();
-    $personnel = ItPersonnel::factory()->create();
-
-    $this->actingAs($admin)
-        ->put(route('admin.tickets.assignments', $ticket), [
-            'personnel_ids' => [$personnel->id],
-        ])
-        ->assertRedirect(route('admin.tickets.show', $ticket));
-
-    expect(NotificationLog::query()->count())->toBe(0);
-
-    Queue::assertNothingPushed();
-});
-
 test('resolving a ticket does not queue a telegram notification', function () {
     $admin = User::factory()->admin()->create();
     $ticket = Ticket::factory()->create(['status' => TicketStatus::InProgress]);

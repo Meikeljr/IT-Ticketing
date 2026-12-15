@@ -14,14 +14,21 @@ import type { User } from '@/types';
 
 type Props = {
     user: User;
+    onNavigate?: () => void;
 };
 
-export function UserMenuContent({ user }: Props) {
+export function UserMenuContent({ user, onNavigate }: Props) {
     const cleanup = useMobileNavigation();
 
     const handleLogout = () => {
         cleanup();
+        onNavigate?.();
         router.flushAll();
+    };
+
+    const handleNavigate = () => {
+        cleanup();
+        onNavigate?.();
     };
 
     return (
@@ -38,7 +45,7 @@ export function UserMenuContent({ user }: Props) {
                         className="block w-full cursor-pointer"
                         href={edit()}
                         prefetch
-                        onClick={cleanup}
+                        onClick={handleNavigate}
                     >
                         <Settings className="mr-2" />
                         Settings

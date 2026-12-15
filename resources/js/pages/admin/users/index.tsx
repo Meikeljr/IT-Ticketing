@@ -19,6 +19,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { useInertiaLoading } from '@/hooks/use-inertia-loading';
 import {
     index as adminUsersIndex,
+    resendInvitation as adminUsersResendInvitation,
+    sendPasswordReset as adminUsersSendPasswordReset,
     store as adminUsersStore,
     toggleActive as adminUsersToggleActive,
     update as adminUsersUpdate,
@@ -52,15 +54,12 @@ export default function AdminUsersIndex({
     const createForm = useForm({
         name: '',
         email: '',
-        password: '',
         department_id: '',
-        is_active: true,
     });
 
     const editForm = useForm({
         name: '',
         email: '',
-        password: '',
         department_id: '',
         is_active: true,
     });
@@ -108,7 +107,6 @@ export default function AdminUsersIndex({
         editForm.setData({
             name: user.name,
             email: user.email,
-            password: '',
             department_id: user.department_id ? String(user.department_id) : '',
             is_active: user.is_active,
         });
@@ -126,7 +124,6 @@ export default function AdminUsersIndex({
             preserveScroll: true,
             onSuccess: () => {
                 setEditingUser(null);
-                editForm.reset('password');
             },
         });
     };
@@ -143,6 +140,38 @@ export default function AdminUsersIndex({
 
         router.patch(
             adminUsersToggleActive.url(user.id),
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const handleResendInvitation = (user: ManagedUser) => {
+        if (
+            !window.confirm(
+                `Kirim ulang tautan undangan aktivasi ke ${user.email}?`,
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            adminUsersResendInvitation.url(user.id),
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const handleSendPasswordReset = (user: ManagedUser) => {
+        if (
+            !window.confirm(
+                `Kirim tautan reset password ke ${user.email}?`,
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            adminUsersSendPasswordReset.url(user.id),
             {},
             { preserveScroll: true },
         );
@@ -190,6 +219,7 @@ export default function AdminUsersIndex({
                             className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                         >
                             <option value="">Semua status</option>
+                            <option value="pending">Menunggu aktivasi</option>
                             <option value="active">Aktif</option>
                             <option value="inactive">Nonaktif</option>
                         </select>
@@ -286,12 +316,12 @@ export default function AdminUsersIndex({
                                             {user.tickets_count}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <ActiveBadge
-                                                active={user.is_active}
+                                            <AccountStatusBadge
+                                                status={user.account_status}
                                             />
                                         </td>
                                         <td className="px-4 py-3">
-                                            <div className="flex justify-end gap-2">
+                                            <div className="flex flex-wrap justify-end gap-2">
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -302,6 +332,36 @@ export default function AdminUsersIndex({
                                                 >
                                                     Ubah
                                                 </Button>
+                                                {user.account_status ===
+                                                    'pending' && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="secondary"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            handleResendInvitation(
+                                                                user,
+                                                            )
+                                                        }
+                                                    >
+                                                        Kirim ulang tautan
+                                                    </Button>
+                                                )}
+                                                {user.account_status ===
+                                                    'active' && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="secondary"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            handleSendPasswordReset(
+                                                                user,
+                                                            )
+                                                        }
+                                                    >
+                                                        Kirim reset
+                                                    </Button>
+                                                )}
                                                 <Button
                                                     type="button"
                                                     variant={
@@ -335,7 +395,9 @@ export default function AdminUsersIndex({
                     <DialogHeader>
                         <DialogTitle>Tambah Akun User</DialogTitle>
                         <DialogDescription>
-                            Buat akun login baru untuk karyawan (role User).
+                            Buat akun login baru untuk karyawan. Sistem
+                            mengirim email undangan agar user mengatur
+                            password sendiri.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitCreate} className="space-y-4">
@@ -373,23 +435,6 @@ export default function AdminUsersIndex({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="create_password">Password</Label>
-                            <Input
-                                id="create_password"
-                                type="password"
-                                required
-                                value={createForm.data.password}
-                                onChange={(event) =>
-                                    createForm.setData(
-                                        'password',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                            <InputError message={createForm.errors.password} />
-                        </div>
-
-                        <div className="grid gap-2">
                             <Label htmlFor="create_department_id">
                                 Departemen
                             </Label>
@@ -421,21 +466,6 @@ export default function AdminUsersIndex({
                                 message={createForm.errors.department_id}
                             />
                         </div>
-
-                        <label className="flex items-center gap-2 text-sm">
-                            <input
-                                type="checkbox"
-                                checked={createForm.data.is_active}
-                                onChange={(event) =>
-                                    createForm.setData(
-                                        'is_active',
-                                        event.target.checked,
-                                    )
-                                }
-                                className="size-4 rounded border-input accent-primary"
-                            />
-                            <span>Akun aktif</span>
-                        </label>
 
                         <DialogFooter>
                             <Button
@@ -469,8 +499,8 @@ export default function AdminUsersIndex({
                     <DialogHeader>
                         <DialogTitle>Ubah Akun User</DialogTitle>
                         <DialogDescription>
-                            Kosongkan password jika tidak ingin mengganti
-                            password user.
+                            Perbarui data akun. Password user diatur sendiri
+                            melalui tautan undangan atau reset password.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitEdit} className="space-y-4">
@@ -502,24 +532,6 @@ export default function AdminUsersIndex({
                                 }
                             />
                             <InputError message={editForm.errors.email} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="edit_password">
-                                Password baru (opsional)
-                            </Label>
-                            <Input
-                                id="edit_password"
-                                type="password"
-                                value={editForm.data.password}
-                                onChange={(event) =>
-                                    editForm.setData(
-                                        'password',
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                            <InputError message={editForm.errors.password} />
                         </div>
 
                         <div className="grid gap-2">
@@ -593,18 +605,26 @@ export default function AdminUsersIndex({
     );
 }
 
-function ActiveBadge({ active }: { active: boolean }) {
-    return (
-        <span
-            className={
-                active
-                    ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                    : 'rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-950 dark:text-rose-200'
-            }
-        >
-            {active ? 'Aktif' : 'Nonaktif'}
-        </span>
-    );
+function AccountStatusBadge({
+    status,
+}: {
+    status: ManagedUser['account_status'];
+}) {
+    const label =
+        status === 'pending'
+            ? 'Menunggu aktivasi'
+            : status === 'active'
+              ? 'Aktif'
+              : 'Nonaktif';
+
+    const className =
+        status === 'pending'
+            ? 'rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+            : status === 'active'
+              ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+              : 'rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-950 dark:text-rose-200';
+
+    return <span className={className}>{label}</span>;
 }
 
 AdminUsersIndex.layout = {

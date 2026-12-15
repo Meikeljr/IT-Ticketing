@@ -33,6 +33,9 @@ class UserFactory extends Factory
             'role' => UserRole::User,
             'department_id' => null,
             'is_active' => true,
+            'invited_at' => null,
+            'password_set_at' => now(),
+            'invitation_token' => null,
             'remember_token' => Str::random(10),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
@@ -67,6 +70,18 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'is_active' => false,
+        ]);
+    }
+
+    /**
+     * Indicate that the account is still waiting for activation.
+     */
+    public function pendingActivation(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'invited_at' => now(),
+            'password_set_at' => null,
+            'invitation_token' => hash('sha256', 'invitation-token'),
         ]);
     }
 

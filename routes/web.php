@@ -6,12 +6,18 @@ use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\User\TicketController as UserTicketController;
 use App\Http\Controllers\User\TicketRatingController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('invitation/{user}/{token}', [InvitationController::class, 'show'])->name('invitation.show');
+    Route::post('invitation/{user}/{token}', [InvitationController::class, 'accept'])->name('invitation.accept');
+});
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -30,17 +36,18 @@ Route::middleware(['auth', 'active', 'role:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
+        Route::get('tickets/export', [AdminTicketController::class, 'export'])->name('tickets.export');
         Route::get('tickets/create', [AdminTicketController::class, 'create'])->name('tickets.create');
         Route::post('tickets', [AdminTicketController::class, 'store'])->name('tickets.store');
         Route::delete('tickets/{ticket}', [AdminTicketController::class, 'destroy'])->name('tickets.destroy');
         Route::get('tickets/{ticket}', [AdminTicketController::class, 'show'])->name('tickets.show');
         Route::patch('tickets/{ticket}/status', [AdminTicketController::class, 'updateStatus'])->name('tickets.status');
         Route::patch('tickets/{ticket}/priority', [AdminTicketController::class, 'updatePriority'])->name('tickets.priority');
-        Route::put('tickets/{ticket}/assignments', [AdminTicketController::class, 'syncAssignments'])->name('tickets.assignments');
         Route::post('tickets/{ticket}/activities', [AdminTicketController::class, 'storeActivity'])->name('tickets.activities');
         Route::post('tickets/{ticket}/resolve', [AdminTicketController::class, 'resolve'])->name('tickets.resolve');
 
         Route::get('notifications', [AdminNotificationLogController::class, 'index'])->name('notifications.index');
+        Route::delete('notifications', [AdminNotificationLogController::class, 'clear'])->name('notifications.clear');
         Route::post('notifications/{notificationLog}/retry', [AdminNotificationLogController::class, 'retry'])->name('notifications.retry');
 
         Route::get('reports', [AdminReportController::class, 'index'])->name('reports.index');
@@ -51,6 +58,12 @@ Route::middleware(['auth', 'active', 'role:admin'])
         Route::post('users', [AdminUserController::class, 'store'])->name('users.store');
         Route::patch('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::patch('users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('users.toggle-active');
+        Route::post('users/{user}/resend-invitation', [AdminUserController::class, 'resendInvitation'])
+            ->middleware('throttle:invitation-resend')
+            ->name('users.resend-invitation');
+        Route::post('users/{user}/send-password-reset', [AdminUserController::class, 'sendPasswordReset'])
+            ->middleware('throttle:password-reset')
+            ->name('users.send-password-reset');
 
         Route::get('master-data', [MasterDataController::class, 'index'])->name('master-data.index');
         Route::post('master-data/departments', [MasterDataController::class, 'storeDepartment'])->name('departments.store');

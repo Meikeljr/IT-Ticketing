@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTicketRequest;
 use App\Jobs\SendTelegramTicketNotification;
 use App\Models\Category;
+use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\TicketActivity;
 use App\Models\TicketAttachment;
@@ -26,7 +27,7 @@ class TicketController extends Controller
     /**
      * Display the tickets owned by the authenticated user.
      *
-     * Internal assignments and personnel data are never included here.
+     * Personel IT dan catatan internal tidak pernah disertakan di sini.
      */
     public function index(Request $request): Response
     {
@@ -47,6 +48,7 @@ class TicketController extends Controller
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
                 'department' => $ticket->department?->name,
+                'location_text' => $ticket->location_text,
                 'created_at' => $ticket->created_at?->toIso8601String(),
             ]),
         ]);
@@ -57,14 +59,15 @@ class TicketController extends Controller
      */
     public function create(Request $request): Response
     {
-        $user = $request->user()->loadMissing('department:id,name');
-
         return Inertia::render('user/tickets/create', [
             'categories' => Category::query()
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name']),
-            'department' => $user->department?->name,
+            'departments' => Department::query()
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'defaultDepartmentId' => $request->user()->department_id,
             'priorities' => array_map(
                 fn (TicketPriority $priority): array => [
                     'value' => $priority->value,
@@ -88,6 +91,10 @@ class TicketController extends Controller
             actor: $request->user(),
             categoryId: $request->integer('category_id'),
             description: $request->string('description')->trim()->value(),
+            departmentId: $request->integer('department_id'),
+            locationText: $request->filled('location_text')
+                ? $request->string('location_text')->trim()->value()
+                : null,
             assetInformation: $request->filled('asset_information')
                 ? $request->string('asset_information')->trim()->value()
                 : null,
@@ -111,7 +118,7 @@ class TicketController extends Controller
      * Display the ticket for its owner.
      *
      * Only public activities and public resolution summaries are exposed;
-     * assignments, IT personnel identities, and internal notes never reach this response.
+     * IT personnel identities and internal notes never reach this response.
      */
     public function show(Ticket $ticket): Response
     {
@@ -134,6 +141,7 @@ class TicketController extends Controller
                 'priority_label' => $ticket->priority?->label(),
                 'category' => $ticket->category?->name,
                 'department' => $ticket->department?->name,
+                'location_text' => $ticket->location_text,
                 'created_at' => $ticket->created_at?->toIso8601String(),
                 'resolved_at' => $ticket->resolved_at?->toIso8601String(),
                 'closed_at' => $ticket->closed_at?->toIso8601String(),

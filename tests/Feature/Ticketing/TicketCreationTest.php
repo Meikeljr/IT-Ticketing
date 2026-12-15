@@ -26,7 +26,8 @@ test('the create page lists active categories and the authenticated user departm
             ->component('user/tickets/create')
             ->has('categories', 1)
             ->where('categories.0.name', 'Jaringan')
-            ->where('department', 'Keuangan')
+            ->has('departments', 1)
+            ->where('defaultDepartmentId', $department->id)
             ->has('priorities', 4)
             ->where('priorities.0.value', 'low')
             ->missing('locations'),
@@ -42,8 +43,9 @@ test('a user can create a ticket', function () {
     $otherDepartment = Department::factory()->create();
 
     $response = $this->actingAs($user)->post(route('tickets.store'), [
-        'category_id' => $category->id,
         'department_id' => $otherDepartment->id,
+        'category_id' => $category->id,
+        'location_text' => 'Pos Security',
         'description' => 'Printer di lantai 2 menampilkan error kertas macet.',
         'asset_information' => 'Printer HP LaserJet, inventaris PRN-001.',
     ]);
@@ -55,7 +57,8 @@ test('a user can create a ticket', function () {
     expect($ticket->ticket_number)->toMatch('/^IT-\d{4}-\d{6}$/')
         ->and($ticket->created_by)->toBe($user->id)
         ->and($ticket->category_id)->toBe($category->id)
-        ->and($ticket->department_id)->toBe($department->id)
+        ->and($ticket->department_id)->toBe($otherDepartment->id)
+        ->and($ticket->location_text)->toBe('Pos Security')
         ->and($ticket->title)->toBe('Printer di lantai 2 menampilkan error kertas macet.')
         ->and($ticket->description)->toBe('Printer di lantai 2 menampilkan error kertas macet.')
         ->and($ticket->asset_information)->toBe('Printer HP LaserJet, inventaris PRN-001.')
@@ -76,6 +79,7 @@ test('a user can create a ticket', function () {
         ->and($log->status)->toBe(NotificationStatus::Pending)
         ->and($log->message)->toContain($ticket->ticket_number)
         ->and($log->message)->toContain($ticket->title)
+        ->and($log->message)->toContain('Pos Security')
         ->and($log->message)->toContain(route('admin.tickets.show', $ticket));
 
     Queue::assertPushed(
@@ -91,6 +95,7 @@ test('a user can set the initial ticket priority', function () {
     $category = Category::factory()->create();
 
     $this->actingAs($user)->post(route('tickets.store'), [
+        'department_id' => $user->department_id,
         'category_id' => $category->id,
         'description' => 'Server ruang IT tidak dapat diakses sejak pagi.',
         'priority' => TicketPriority::High->value,
@@ -107,6 +112,7 @@ test('asset information is optional and the ticket department comes from its own
     $category = Category::factory()->create();
 
     $this->actingAs($user)->post(route('tickets.store'), [
+        'department_id' => $department->id,
         'category_id' => $category->id,
         'description' => 'Aplikasi internal lambat sejak pagi.',
     ])->assertRedirect();
@@ -115,6 +121,47 @@ test('asset information is optional and the ticket department comes from its own
 
     expect($ticket->department_id)->toBe($department->id)
         ->and($ticket->asset_information)->toBeNull();
+});
+
+test('manual time fields are ignored when a user creates a ticket', function () {
+    Queue::fake();
+
+    $user = User::factory()->for(Department::factory())->create();
+    $category = Category::factory()->create();
+
+    $this->actingAs($user)->post(route('tickets.store'), [
+        'department_id' => $user->department_id,
+        'category_id' => $category->id,
+        'description' => 'Laporan user tanpa isian waktu manual.',
+        'reported_at' => now()->subDays(3)->format('Y-m-d H:i:s'),
+        'started_at' => now()->subDays(2)->format('Y-m-d H:i:s'),
+        'resolved_at' => now()->subDay()->format('Y-m-d H:i:s'),
+        'resolution_notes' => 'Tidak boleh tersimpan dari form User.',
+        'final_status' => TicketStatus::Closed->value,
+    ])->assertRedirect();
+
+    $ticket = Ticket::query()->sole();
+
+    expect($ticket->status)->toBe(TicketStatus::Open)
+        ->and($ticket->started_at)->toBeNull()
+        ->and($ticket->resolved_at)->toBeNull()
+        ->and($ticket->closed_at)->toBeNull()
+        ->and($ticket->resolutions()->count())->toBe(0);
+});
+
+test('a user cannot create a ticket with an unknown department', function () {
+    Queue::fake();
+
+    $user = User::factory()->for(Department::factory())->create();
+    $category = Category::factory()->create();
+
+    $this->actingAs($user)->post(route('tickets.store'), [
+        'department_id' => 999999,
+        'category_id' => $category->id,
+        'description' => 'Departemen tidak dikenal.',
+    ])->assertSessionHasErrors('department_id');
+
+    expect(Ticket::query()->count())->toBe(0);
 });
 
 test('ticket creation validates input and rejects inactive categories', function () {

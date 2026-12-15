@@ -46,14 +46,13 @@ class MasterDataController extends Controller
                 ])
                 ->all(),
             'itPersonnel' => ItPersonnel::query()
-                ->withCount(['assignments', 'resolutions'])
+                ->withCount(['resolutions'])
                 ->orderBy('name')
                 ->get(['id', 'name', 'is_active'])
                 ->map(fn (ItPersonnel $person): array => [
                     'id' => $person->id,
                     'name' => $person->name,
                     'is_active' => $person->is_active,
-                    'assignments_count' => $person->assignments_count,
                     'resolutions_count' => $person->resolutions_count,
                 ])
                 ->all(),
@@ -166,9 +165,9 @@ class MasterDataController extends Controller
 
     public function destroyItPersonnel(ItPersonnel $itPersonnel): RedirectResponse
     {
-        if ($itPersonnel->assignments()->exists() || $itPersonnel->resolutions()->exists()) {
+        if ($itPersonnel->resolutions()->exists()) {
             return $this->redirectWithToast(
-                __('Personel IT memiliki riwayat penugasan atau penyelesaian. Nonaktifkan personel sebagai gantinya.'),
+                __('Personel IT memiliki riwayat penyelesaian. Nonaktifkan personel sebagai gantinya.'),
                 'error',
             );
         }

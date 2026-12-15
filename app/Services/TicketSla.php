@@ -50,11 +50,11 @@ class TicketSla
     }
 
     /**
-     * The moment resolution is due.
+     * The moment resolution is due, measured from started_at (or created_at if completed directly).
      */
     public function resolutionDueAt(Ticket $ticket): Carbon
     {
-        return $this->createdAt($ticket)->addHours($this->targets($ticket)['resolution_hours']);
+        return $this->resolutionStartAt($ticket)->addHours($this->targets($ticket)['resolution_hours']);
     }
 
     /**
@@ -77,6 +77,10 @@ class TicketSla
 
     public function isResolutionOverdue(Ticket $ticket): bool
     {
+        if ($ticket->started_at === null) {
+            return false;
+        }
+
         return in_array($ticket->status, TicketStatus::activeStatuses(), true)
             && now()->greaterThan($this->resolutionDueAt($ticket));
     }
@@ -94,12 +98,15 @@ class TicketSla
     public function summary(Ticket $ticket): array
     {
         $reportedAt = $this->createdAt($ticket);
+        $startReference = $this->resolutionStartAt($ticket);
         $completedAt = $ticket->resolved_at ?? $ticket->closed_at;
 
         if ($completedAt !== null) {
             $status = $completedAt->greaterThan($this->resolutionDueAt($ticket)) ? 'not_met' : 'met';
         } elseif (in_array($ticket->status, TicketStatus::activeStatuses(), true)) {
-            $status = $this->isResolutionOverdue($ticket) ? 'not_met' : 'within';
+            $status = $ticket->started_at !== null && $this->isResolutionOverdue($ticket)
+                ? 'not_met'
+                : 'within';
         } else {
             $status = 'not_met';
         }
@@ -109,9 +116,14 @@ class TicketSla
             'completed_at' => $completedAt?->toIso8601String(),
             'duration_minutes' => $completedAt === null
                 ? null
-                : intdiv($completedAt->getTimestamp() - $reportedAt->getTimestamp(), 60),
+                : max(0, intdiv($completedAt->getTimestamp() - $startReference->getTimestamp(), 60)),
             'status' => $status,
         ];
+    }
+
+    private function resolutionStartAt(Ticket $ticket): Carbon
+    {
+        return Carbon::parse($ticket->started_at ?? $ticket->created_at ?? now());
     }
 
     private function createdAt(Ticket $ticket): Carbon
