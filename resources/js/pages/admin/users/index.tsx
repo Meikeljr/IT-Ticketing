@@ -181,7 +181,7 @@ export default function AdminUsersIndex({
         <>
             <Head title="Kelola User" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <Heading
                         title="Kelola Akun User"

@@ -2,11 +2,11 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 const priorityStyles: Record<string, string> = {
-    low: 'border-transparent bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200',
-    medium: 'border-transparent bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
-    high: 'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
+    low: 'border-transparent bg-[#F1F5F9] text-[#475569] dark:bg-slate-500/15 dark:text-slate-300',
+    medium: 'border-transparent bg-[#EFF6FF] text-[#1D4ED8] dark:bg-blue-500/15 dark:text-blue-300',
+    high: 'border-transparent bg-[#FFF7ED] text-[#C2410C] dark:bg-orange-500/15 dark:text-orange-300',
     critical:
-        'border-transparent bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200',
+        'border-transparent bg-[#FEF2F2] text-[#B91C1C] dark:bg-red-500/15 dark:text-red-300',
 };
 
 export function TicketPriorityBadge({
@@ -18,10 +18,7 @@ export function TicketPriorityBadge({
 }) {
     if (!priority) {
         return (
-            <Badge
-                variant="outline"
-                className="border-dashed text-muted-foreground"
-            >
+            <Badge variant="outline" className="border-dashed text-meta">
                 {label ?? 'Belum ditetapkan'}
             </Badge>
         );

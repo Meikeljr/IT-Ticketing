@@ -27,13 +27,13 @@ type Props = {
 };
 
 const CHART_COLORS = [
-    '#2563eb',
-    '#059669',
-    '#d97706',
-    '#7c3aed',
-    '#dc2626',
-    '#0891b2',
-    '#65a30d',
+    'var(--chart-1)',
+    'var(--chart-2)',
+    'var(--chart-3)',
+    'var(--chart-4)',
+    'var(--chart-5)',
+    '#ec4899',
+    '#14b8a6',
 ];
 
 export default function AdminReportsIndex({ report, months, years }: Props) {
@@ -71,7 +71,7 @@ export default function AdminReportsIndex({ report, months, years }: Props) {
         <>
             <Head title="Laporan Tiket" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <Heading
                         title="Laporan Tiket"

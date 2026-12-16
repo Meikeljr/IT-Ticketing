@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TicketStatus;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,6 +41,12 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => fn () => $request->user()?->only(['id', 'name', 'email', 'role']),
+                'department' => fn () => $request->user()?->department?->name,
+                'activeTicketCount' => fn () => $request->user() === null || $request->user()->isAdmin()
+                    ? null
+                    : $request->user()->tickets()
+                        ->whereIn('status', TicketStatus::activeStatuses())
+                        ->count(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

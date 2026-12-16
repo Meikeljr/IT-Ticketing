@@ -25,6 +25,17 @@ export function formatDateTime(value: string | null): string {
     return `${formatted} WITA`;
 }
 
+export function formatDate(value: string | null): string {
+    if (!value) {
+        return '-';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        timeZone: 'Asia/Makassar',
+    }).format(new Date(value));
+}
+
 export function formatDuration(minutes: number | null): string {
     if (minutes === null) {
         return 'Belum selesai';

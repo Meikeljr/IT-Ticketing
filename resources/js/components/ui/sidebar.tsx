@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "15.5rem"
+const SIDEBAR_WIDTH = "18.125rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3.25rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
@@ -271,7 +271,7 @@ function SidebarTrigger({
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
       type="button"
-      aria-label={isOpen ? "Close sidebar" : "Open sidebar"}
+      aria-label={isOpen ? "Tutup sidebar" : "Buka sidebar"}
       aria-expanded={isOpen}
       variant="ghost"
       size="icon"
@@ -283,7 +283,7 @@ function SidebarTrigger({
       {...props}
     >
       <Icon aria-hidden="true" />
-      <span className="sr-only">Toggle sidebar</span>
+      <span className="sr-only">Alihkan sidebar</span>
     </Button>
   )
 }

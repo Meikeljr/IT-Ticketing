@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\TicketStatus;
+use App\Models\Category;
 use App\Models\Ticket;
-use App\Services\TicketReport;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -13,82 +13,77 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     /**
-     * Display the dashboard for the authenticated user's role.
+     * Show the Beranda for users and send admins straight to the ticket queue.
+     *
+     * Admin tidak memakai dashboard statistik sebagai halaman awal (FR-23);
+     * statistik hanya tersedia pada halaman Laporan.
      */
-    public function __invoke(Request $request, TicketReport $reports): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
-        $query = Ticket::query();
 
-        if (! $user->isAdmin()) {
-            $query->ownedBy($user);
+        if ($user->isAdmin()) {
+            return to_route('admin.tickets.index');
         }
 
-        return Inertia::render($user->isAdmin() ? 'admin/dashboard' : 'user/dashboard', [
-            'statusCounts' => $this->statusCounts($query),
-            'totals' => $this->totals($query),
-            'recentTickets' => $this->recentTickets($query),
-            ...($user->isAdmin()
-                ? ['monthlyReport' => $reports->forMonth(now()->year, now()->month)]
-                : []),
-        ]);
-    }
+        $owned = Ticket::query()->ownedBy($user);
 
-    /**
-     * @param  Builder<Ticket>  $query
-     * @return array<int, array{value: string, label: string, count: int}>
-     */
-    private function statusCounts(Builder $query): array
-    {
-        $counts = (clone $query)
-            ->selectRaw('status, count(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
+        $activeTickets = (clone $owned)
+            ->whereIn('status', TicketStatus::activeStatuses())
+            ->with(['category:id,name'])
+            ->latest()
+            ->limit(4)
+            ->get(['id', 'ticket_number', 'title', 'status', 'category_id', 'created_at']);
 
-        return array_map(fn (TicketStatus $status): array => [
-            'value' => $status->value,
-            'label' => $status->label(),
-            'count' => (int) ($counts[$status->value] ?? 0),
-        ], TicketStatus::cases());
-    }
-
-    /**
-     * @param  Builder<Ticket>  $query
-     * @return array{all: int, active: int}
-     */
-    private function totals(Builder $query): array
-    {
-        return [
-            'all' => (clone $query)->count(),
-            'active' => (clone $query)
+        return Inertia::render('user/dashboard', [
+            'categories' => Category::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'summary' => [
+                'active' => (clone $owned)
+                    ->whereIn('status', [TicketStatus::Open, TicketStatus::InProgress])
+                    ->count(),
+                'waiting' => (clone $owned)->where('status', TicketStatus::Pending)->count(),
+                'toRate' => (clone $owned)
+                    ->whereIn('status', [TicketStatus::Resolved, TicketStatus::Closed])
+                    ->whereDoesntHave('rating')
+                    ->count(),
+            ],
+            'activeTicketCount' => (clone $owned)
                 ->whereIn('status', TicketStatus::activeStatuses())
                 ->count(),
-        ];
-    }
-
-    /**
-     * @param  Builder<Ticket>  $query
-     * @return array<int, array<string, mixed>>
-     */
-    private function recentTickets(Builder $query): array
-    {
-        return (clone $query)
-            ->with(['category:id,name', 'department:id,name'])
-            ->latest()
-            ->limit(5)
-            ->get(['id', 'ticket_number', 'title', 'status', 'priority', 'category_id', 'department_id', 'created_at'])
-            ->map(fn (Ticket $ticket): array => [
-                'id' => $ticket->id,
-                'ticket_number' => $ticket->ticket_number,
-                'title' => $ticket->title,
-                'status' => $ticket->status->value,
-                'status_label' => $ticket->status->label(),
-                'priority' => $ticket->priority?->value,
-                'priority_label' => $ticket->priority?->label(),
-                'category' => $ticket->category?->name,
-                'department' => $ticket->department?->name,
-                'created_at' => $ticket->created_at?->toIso8601String(),
-            ])
-            ->all();
+            'activeTickets' => $activeTickets
+                ->map(fn (Ticket $ticket): array => [
+                    'id' => $ticket->id,
+                    'ticket_number' => $ticket->ticket_number,
+                    'title' => $ticket->title,
+                    'status' => $ticket->status->value,
+                    'status_label' => $ticket->status->label(),
+                    'category' => $ticket->category?->name,
+                    'created_at' => $ticket->created_at?->toIso8601String(),
+                    'latest_update' => $ticket->activities()
+                        ->visibleToUsers()
+                        ->latest()
+                        ->value('description'),
+                ])
+                ->all(),
+            'recentResolved' => (clone $owned)
+                ->whereIn('status', [TicketStatus::Resolved, TicketStatus::Closed])
+                ->withCount('rating')
+                ->orderByRaw('COALESCE(resolved_at, closed_at, updated_at) DESC')
+                ->limit(3)
+                ->get(['id', 'ticket_number', 'title', 'status', 'resolved_at', 'closed_at', 'updated_at'])
+                ->map(fn (Ticket $ticket): array => [
+                    'id' => $ticket->id,
+                    'ticket_number' => $ticket->ticket_number,
+                    'title' => $ticket->title,
+                    'status' => $ticket->status->value,
+                    'status_label' => $ticket->status->label(),
+                    'is_rated' => $ticket->rating_count > 0,
+                    'finished_at' => ($ticket->resolved_at ?? $ticket->closed_at ?? $ticket->updated_at)?->toIso8601String(),
+                ])
+                ->all(),
+        ]);
     }
 }

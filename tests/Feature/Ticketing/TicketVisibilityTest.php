@@ -152,6 +152,106 @@ test('admin ticket list is paginated', function () {
         );
 });
 
+test('the admin queue starts with the oldest active tickets and exposes status counts', function () {
+    $admin = User::factory()->admin()->create();
+    $user = User::factory()->create();
+
+    $oldestActive = Ticket::factory()
+        ->for($user, 'creator')
+        ->status(TicketStatus::Open)
+        ->create(['created_at' => now()->subDays(3)]);
+    $newerActive = Ticket::factory()
+        ->for($user, 'creator')
+        ->status(TicketStatus::Pending)
+        ->create(['created_at' => now()->subDay()]);
+    Ticket::factory()
+        ->for($user, 'creator')
+        ->status(TicketStatus::Resolved)
+        ->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/tickets/index')
+            ->has('tickets.data', 2)
+            ->where('tickets.data.0.id', $oldestActive->id)
+            ->where('tickets.data.1.id', $newerActive->id)
+            ->where('statusCounts.active', 2)
+            ->where('statusCounts.open', 1)
+            ->where('statusCounts.pending', 1)
+            ->where('statusCounts.resolved', 1)
+            ->where('statusCounts.all', 3),
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.tickets.index', ['status' => 'all']))
+        ->assertInertia(fn (Assert $page) => $page->has('tickets.data', 3));
+});
+
+test('user ticket tabs and search filter the list', function () {
+    $user = User::factory()->create();
+
+    $active = Ticket::factory()
+        ->for($user, 'creator')
+        ->status(TicketStatus::InProgress)
+        ->create(['ticket_number' => 'IT-2026-000101', 'title' => 'WiFi lantai dua mati']);
+    $completed = Ticket::factory()
+        ->for($user, 'creator')
+        ->status(TicketStatus::Resolved)
+        ->create(['ticket_number' => 'IT-2026-000102', 'title' => 'Printer macet']);
+
+    $this->actingAs($user)
+        ->get(route('tickets.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $active->id)
+            ->where('filters.status', 'active'),
+        );
+
+    $this->actingAs($user)
+        ->get(route('tickets.index', ['status' => 'completed']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $completed->id)
+            ->where('filters.status', 'completed'),
+        );
+
+    $this->actingAs($user)
+        ->get(route('tickets.index', ['search' => 'IT-2026-000101']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $active->id),
+        );
+
+    $this->actingAs($user)
+        ->get(route('tickets.index', [
+            'status' => 'completed',
+            'search' => 'Printer',
+        ]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tickets.data', 1)
+            ->where('tickets.data.0.id', $completed->id),
+        );
+});
+
+test('the create ticket page accepts the category and description from the Beranda', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create(['name' => 'Network']);
+
+    $this->actingAs($user)
+        ->get(route('tickets.create', [
+            'category' => $category->id,
+            'desc' => 'WiFi putus: ',
+        ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('user/tickets/create')
+            ->where('initialCategoryId', $category->id)
+            ->where('initialDescription', 'WiFi putus:'),
+        );
+});
+
 test('ticket policy prevents users from viewing other users tickets', function () {
     $user = User::factory()->create();
     $otherUser = User::factory()->create();

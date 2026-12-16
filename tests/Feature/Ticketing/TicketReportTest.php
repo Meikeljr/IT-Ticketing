@@ -290,16 +290,16 @@ test('the print page applies the date range and includes sla and category recap'
         ->assertSee('Rata-rata Waktu Penyelesaian');
 });
 
-test('the admin dashboard receives the current monthly report', function () {
+test('the admin report page receives the current monthly report', function () {
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)
-        ->get(route('dashboard'))
+        ->get(route('admin.reports.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/dashboard')
-            ->where('monthlyReport.period.year', now()->year)
-            ->where('monthlyReport.period.month', now()->month),
+            ->component('admin/reports/index')
+            ->where('report.period.year', now()->year)
+            ->where('report.period.month', now()->month),
         );
 });
 

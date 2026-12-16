@@ -82,7 +82,7 @@ export default function AcceptInvitation({
 
                         <Button
                             type="submit"
-                            className="mt-2 w-full"
+                            className="brand-gradient mt-2 w-full rounded-xl text-white"
                             disabled={processing}
                         >
                             {processing && <Spinner />}

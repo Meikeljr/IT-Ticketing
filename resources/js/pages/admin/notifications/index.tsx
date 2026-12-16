@@ -106,7 +106,7 @@ export default function AdminNotificationsIndex({
         <>
             <Head title="Log Notifikasi" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <Heading
                         title="Log Notifikasi"
@@ -123,7 +123,11 @@ export default function AdminNotificationsIndex({
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <SummaryCard label="Total log" value={total} tone="neutral" />
+                    <SummaryCard
+                        label="Total log"
+                        value={total}
+                        tone="neutral"
+                    />
                     <SummaryCard
                         label="Gagal"
                         value={counts.failed}
@@ -386,7 +390,7 @@ function MessageDetail({ log }: { log: NotificationLogItem }) {
                 <summary className="cursor-pointer text-[11px] font-medium text-primary">
                     Lihat detail
                 </summary>
-                <pre className="mt-2 max-h-56 overflow-auto rounded-md bg-muted/60 p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words">
+                <pre className="mt-2 max-h-56 overflow-auto rounded-md bg-muted/60 p-2 font-mono text-[11px] leading-relaxed break-words whitespace-pre-wrap">
                     {message}
                 </pre>
                 {log.response && (

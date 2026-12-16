@@ -2,14 +2,14 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 const statusStyles: Record<string, string> = {
-    open: 'border-transparent bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
+    open: 'bg-[#EFF6FF] text-[#1D4ED8] dark:bg-blue-500/15 dark:text-blue-300',
     in_progress:
-        'border-transparent bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
+        'bg-[#EEF2FF] text-[#4338CA] dark:bg-indigo-500/15 dark:text-indigo-300',
     pending:
-        'border-transparent bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200',
+        'bg-[#FFFBEB] text-[#B45309] dark:bg-amber-500/15 dark:text-amber-300',
     resolved:
-        'border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-    closed: 'border-transparent bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200',
+        'bg-[#ECFDF5] text-[#047857] dark:bg-emerald-500/15 dark:text-emerald-300',
+    closed: 'bg-[#F1F5F9] text-[#475569] dark:bg-slate-500/15 dark:text-slate-300',
 };
 
 export function TicketStatusBadge({
@@ -20,7 +20,16 @@ export function TicketStatusBadge({
     label: string;
 }) {
     return (
-        <Badge className={cn(statusStyles[status] ?? statusStyles.closed)}>
+        <Badge
+            className={cn(
+                'inline-flex items-center gap-1.5 border-transparent font-medium',
+                statusStyles[status] ?? statusStyles.closed,
+            )}
+        >
+            <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full bg-current"
+            />
             {label}
         </Badge>
     );

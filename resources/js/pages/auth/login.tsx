@@ -78,7 +78,7 @@ export default function Login({ status, canResetPassword }: Props) {
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
+                                className="brand-gradient mt-4 w-full rounded-xl text-white"
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"

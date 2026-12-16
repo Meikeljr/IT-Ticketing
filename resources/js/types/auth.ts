@@ -11,6 +11,8 @@ export type User = {
 
 export type Auth = {
     user: User;
+    department?: string | null;
+    activeTicketCount?: number | null;
 };
 
 export type Passkey = {

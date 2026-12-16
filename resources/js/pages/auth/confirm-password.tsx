@@ -29,7 +29,7 @@ export default function ConfirmPassword() {
 
                         <div className="flex items-center">
                             <Button
-                                className="w-full"
+                                className="brand-gradient w-full rounded-xl text-white"
                                 disabled={processing}
                                 data-test="confirm-password-button"
                             >

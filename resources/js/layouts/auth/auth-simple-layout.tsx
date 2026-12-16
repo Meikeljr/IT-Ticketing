@@ -9,28 +9,32 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     return (
-        <div className="relative flex min-h-svh flex-col items-center justify-center gap-6 overflow-hidden bg-background p-6 md:p-10">
-            <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
-            <div className="w-full max-w-sm animate-in duration-300 fade-in-0 slide-in-from-bottom-2">
-                <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
+        <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-5 md:p-8">
+            <div className="w-full max-w-md animate-in duration-300 fade-in-0 slide-in-from-bottom-2">
+                <div className="glass-panel flex flex-col gap-7 p-6 md:p-8">
+                    <div className="flex flex-col items-center gap-4 text-center">
                         <Link
                             href={home()}
-                            className="flex flex-col items-center gap-2 font-medium transition-[scale] duration-200 ease-out hover:scale-105 motion-reduce:scale-100"
+                            className="flex flex-col items-center gap-3"
                         >
-                            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                <AppLogoIcon className="size-9 fill-current text-[var(--foreground)] dark:text-white" />
-                            </div>
-                            <span className="sr-only">{title}</span>
+                            <AppLogoIcon className="size-12 rounded-2xl" />
+                            <span className="text-base font-bold tracking-[-0.01em] text-ink">
+                                IT Support Hub
+                            </span>
                         </Link>
 
-                        <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-center text-sm text-muted-foreground">
-                                {description}
-                            </p>
+                        <div className="space-y-1.5">
+                            <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink">
+                                {title}
+                            </h1>
+                            {description && (
+                                <p className="text-sm text-body">
+                                    {description}
+                                </p>
+                            )}
                         </div>
                     </div>
+
                     {children}
                 </div>
             </div>

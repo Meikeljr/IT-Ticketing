@@ -22,7 +22,7 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(0.985 0.004 250);
+                background-color: #f4f7fe;
             }
 
             html.dark {

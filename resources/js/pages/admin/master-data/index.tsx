@@ -69,7 +69,7 @@ export default function AdminMasterDataIndex({
         <>
             <Head title="Master Data" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6">
                 <Heading
                     title="Master Data"
                     description="Kelola kategori masalah, departemen, dan daftar personel IT internal."

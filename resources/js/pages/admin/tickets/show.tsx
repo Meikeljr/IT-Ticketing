@@ -91,27 +91,29 @@ export default function AdminTicketShow({
         <>
             <Head title={ticket.ticket_number} />
 
-            <div className="flex flex-1 flex-col gap-6 p-4">
-                <div className="flex flex-col gap-2">
-                    <Link
-                        href={adminTicketsIndex()}
-                        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                        Kembali ke semua tiket
-                    </Link>
-                    <Heading
-                        title={ticket.title}
-                        description={`Nomor tiket ${ticket.ticket_number}`}
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                        <TicketStatusBadge
-                            status={ticket.status}
-                            label={ticket.status_label}
+            <div className="flex flex-1 flex-col gap-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex min-w-0 flex-col gap-2">
+                        <Link
+                            href={adminTicketsIndex()}
+                            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                        >
+                            Kembali ke semua tiket
+                        </Link>
+                        <Heading
+                            title={ticket.title}
+                            description={`Nomor tiket ${ticket.ticket_number}`}
                         />
-                        <TicketPriorityBadge
-                            priority={ticket.priority}
-                            label={ticket.priority_label}
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <TicketStatusBadge
+                                status={ticket.status}
+                                label={ticket.status_label}
+                            />
+                            <TicketPriorityBadge
+                                priority={ticket.priority}
+                                label={ticket.priority_label}
+                            />
+                        </div>
                     </div>
                     <Form
                         {...adminTicketDestroy.form(ticket.id)}
@@ -126,6 +128,7 @@ export default function AdminTicketShow({
                                 type="submit"
                                 variant="destructive"
                                 disabled={processing}
+                                className="shrink-0"
                             >
                                 {processing && <Spinner />}
                                 Hapus Tiket
@@ -611,8 +614,8 @@ export default function AdminTicketShow({
                                                 name="activity_type"
                                                 required
                                                 defaultValue={
-                                                    activityTypes[0]
-                                                        ?.value ?? 'note'
+                                                    activityTypes[0]?.value ??
+                                                    'note'
                                                 }
                                                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                             >
@@ -651,9 +654,7 @@ export default function AdminTicketShow({
                                                                 visibility.value
                                                             }
                                                         >
-                                                            {
-                                                                visibility.label
-                                                            }
+                                                            {visibility.label}
                                                         </option>
                                                     ),
                                                 )}
@@ -676,16 +677,14 @@ export default function AdminTicketShow({
                                                 <option value="">
                                                     Tanpa personel
                                                 </option>
-                                                {itPersonnel.map(
-                                                    (person) => (
-                                                        <option
-                                                            key={person.id}
-                                                            value={person.id}
-                                                        >
-                                                            {person.name}
-                                                        </option>
-                                                    ),
-                                                )}
+                                                {itPersonnel.map((person) => (
+                                                    <option
+                                                        key={person.id}
+                                                        value={person.id}
+                                                    >
+                                                        {person.name}
+                                                    </option>
+                                                ))}
                                             </select>
                                             <InputError
                                                 message={errors.it_personnel_id}
@@ -711,10 +710,7 @@ export default function AdminTicketShow({
                                         />
                                     </div>
 
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                    >
+                                    <Button type="submit" disabled={processing}>
                                         {processing && <Spinner />}
                                         Tambah Aktivitas
                                     </Button>

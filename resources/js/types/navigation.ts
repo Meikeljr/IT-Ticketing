@@ -16,6 +16,11 @@ export type NavItem = {
 export type SidebarNavItem = NavItem & {
     badge?: string | number;
     subItems?: Pick<NavItem, 'title' | 'href'>[];
+    /**
+     * Tandai aktif juga untuk halaman turunannya, mis. detail tiket pada
+     * menu "Tiket Saya".
+     */
+    matchPrefix?: boolean;
 };
 
 export type SidebarNavSection = {

@@ -21,16 +21,12 @@ test('a user sees the user dashboard', function () {
         );
 });
 
-test('an admin sees the admin dashboard', function () {
+test('an admin is sent from the dashboard to the ticket queue', function () {
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)
         ->get(route('dashboard'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/dashboard')
-            ->where('auth.user.role', 'admin'),
-        );
+        ->assertRedirect(route('admin.tickets.index'));
 });
 
 test('a user cannot access admin routes', function () {

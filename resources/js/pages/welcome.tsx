@@ -1,4 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { dashboard, login } from '@/routes';
 import type { Auth } from '@/types';
 
@@ -9,17 +11,17 @@ export default function Welcome() {
         <>
             <Head title="Selamat Datang" />
 
-            <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background p-6">
-                <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
-                <main className="w-full max-w-xl space-y-6 rounded-xl border border-primary/15 bg-card p-6 text-card-foreground shadow-sm sm:p-8">
-                    <div className="space-y-2">
-                        <p className="text-sm font-medium text-muted-foreground">
+            <div className="flex min-h-svh flex-col items-center justify-center p-5 md:p-8">
+                <main className="glass-panel w-full max-w-xl space-y-6 p-6 sm:p-8">
+                    <div className="space-y-3">
+                        <AppLogoIcon className="size-12 rounded-2xl" />
+                        <p className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">
                             Internal
                         </p>
-                        <h1 className="text-2xl font-semibold">
-                            IT Ticketing System
+                        <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink">
+                            IT Support Hub
                         </h1>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm leading-relaxed text-body">
                             Kanal resmi pelaporan kendala IT. Laporkan masalah,
                             pantau status, dan lihat hasil penyelesaian dalam
                             satu tempat.
@@ -30,21 +32,29 @@ export default function Welcome() {
                         {auth.user ? (
                             <Link
                                 href={dashboard()}
-                                className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                                className="brand-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
                             >
-                                Buka Dashboard
+                                Buka Aplikasi
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </Link>
                         ) : (
                             <Link
                                 href={login()}
-                                className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                                className="brand-gradient inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
                             >
                                 Masuk
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </Link>
                         )}
                     </div>
 
-                    <p className="text-xs text-muted-foreground">
+                    <p className="border-t border-border/70 pt-4 text-xs text-meta">
                         Akun dibuat oleh tim IT. Hubungi admin bila Anda belum
                         memiliki akses.
                     </p>

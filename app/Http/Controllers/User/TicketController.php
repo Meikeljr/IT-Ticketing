@@ -19,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,11 +32,34 @@ class TicketController extends Controller
      */
     public function index(Request $request): Response
     {
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(['active', 'completed', 'all'])],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $status = $filters['status'] ?? 'active';
+
         $tickets = Ticket::query()
             ->ownedBy($request->user())
+            ->when(
+                $status === 'active',
+                fn ($query) => $query->whereIn('status', TicketStatus::activeStatuses()),
+            )
+            ->when(
+                $status === 'completed',
+                fn ($query) => $query->whereIn('status', [TicketStatus::Resolved, TicketStatus::Closed]),
+            )
+            ->when(
+                $filters['search'] ?? null,
+                fn ($query, string $search) => $query->where(function ($query) use ($search): void {
+                    $query->where('ticket_number', 'like', "%{$search}%")
+                        ->orWhere('title', 'like', "%{$search}%");
+                }),
+            )
             ->with(['category:id,name', 'department:id,name'])
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return Inertia::render('user/tickets/index', [
             'tickets' => $tickets->through(fn (Ticket $ticket): array => [
@@ -51,6 +75,10 @@ class TicketController extends Controller
                 'location_text' => $ticket->location_text,
                 'created_at' => $ticket->created_at?->toIso8601String(),
             ]),
+            'filters' => [
+                'status' => $status,
+                'search' => $filters['search'] ?? null,
+            ],
         ]);
     }
 
@@ -59,6 +87,18 @@ class TicketController extends Controller
      */
     public function create(Request $request): Response
     {
+        $initial = $request->validate([
+            'category' => ['nullable', 'integer', 'exists:categories,id'],
+            'desc' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $initialCategoryId = isset($initial['category'])
+            ? Category::query()
+                ->where('is_active', true)
+                ->whereKey($initial['category'])
+                ->value('id')
+            : null;
+
         return Inertia::render('user/tickets/create', [
             'categories' => Category::query()
                 ->where('is_active', true)
@@ -68,6 +108,8 @@ class TicketController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'defaultDepartmentId' => $request->user()->department_id,
+            'initialCategoryId' => $initialCategoryId,
+            'initialDescription' => $initial['desc'] ?? null,
             'priorities' => array_map(
                 fn (TicketPriority $priority): array => [
                     'value' => $priority->value,

@@ -80,6 +80,19 @@ export type StatusCount = {
     count: number;
 };
 
+/**
+ * Jumlah tiket per status dan kelompok antrean, dikirim sebagai peta nilai.
+ */
+export type StatusCountMap = {
+    active: number;
+    open: number;
+    in_progress: number;
+    pending: number;
+    resolved: number;
+    closed: number;
+    all: number;
+};
+
 export type TicketTotals = {
     all: number;
     active: number;

@@ -50,7 +50,7 @@ export default function AdminTicketCreate({
         <>
             <Head title="Buat Tiket" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4">
+            <div className="flex flex-1 flex-col gap-6">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <Heading
                         title="Buat Tiket"
@@ -89,7 +89,7 @@ export default function AdminTicketCreate({
                                     </option>
                                     {users.map((user) => (
                                         <option key={user.id} value={user.id}>
-                                            {user.name}, {user.department}, {' '}
+                                            {user.name}, {user.department},{' '}
                                             {user.email}
                                         </option>
                                     ))}

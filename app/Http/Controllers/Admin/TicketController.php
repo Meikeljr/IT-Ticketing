@@ -56,9 +56,8 @@ class TicketController extends Controller
     {
         $filters = $this->validatedFilters($request);
 
-        $tickets = $this->filteredTickets($filters)
+        $tickets = $this->orderForQueue($this->filteredTickets($filters), $filters)
             ->with(['category:id,name', 'department:id,name', 'creator:id,name'])
-            ->latest()
             ->paginate(15)
             ->withQueryString();
 
@@ -92,6 +91,7 @@ class TicketController extends Controller
                 'date_to' => $filters['date_to'] ?? null,
                 'search' => $filters['search'] ?? null,
             ],
+            'statusCounts' => $this->statusCounts($filters),
             'statuses' => array_map(
                 fn (TicketStatus $status): array => [
                     'value' => $status->value,
@@ -467,7 +467,11 @@ class TicketController extends Controller
     private function validatedFilters(Request $request): array
     {
         return $request->validate([
-            'status' => ['nullable', Rule::enum(TicketStatus::class)],
+            'status' => ['nullable', Rule::in([
+                'active',
+                'all',
+                ...array_map(fn (TicketStatus $status): string => $status->value, TicketStatus::cases()),
+            ])],
             'priority' => ['nullable', Rule::enum(TicketPriority::class)],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'department_id' => ['nullable', 'integer', 'exists:departments,id'],
@@ -487,10 +491,16 @@ class TicketController extends Controller
      */
     private function filteredTickets(array $filters): Builder
     {
+        $status = $filters['status'] ?? 'active';
+
         return Ticket::query()
             ->when(
-                $filters['status'] ?? null,
-                fn ($query, string $status) => $query->where('status', $status),
+                $status === 'active',
+                fn ($query) => $query->whereIn('status', TicketStatus::activeStatuses()),
+            )
+            ->when(
+                $status !== 'active' && $status !== 'all',
+                fn ($query) => $query->where('status', $status),
             )
             ->when(
                 $filters['priority'] ?? null,
@@ -528,5 +538,53 @@ class TicketController extends Controller
                         ->orWhere('location_text', 'like', "%{$search}%");
                 }),
             );
+    }
+
+    /**
+     * Antrean aktif diurutkan dari tiket paling lama agar tidak ada laporan
+     * yang tertinggal; filter lain memakai tiket terbaru lebih dulu.
+     *
+     * @param  Builder<Ticket>  $query
+     * @param  array<string, mixed>  $filters
+     * @return Builder<Ticket>
+     */
+    private function orderForQueue(Builder $query, array $filters): Builder
+    {
+        return ($filters['status'] ?? 'active') === 'active'
+            ? $query->oldest('created_at')
+            : $query->latest('created_at');
+    }
+
+    /**
+     * Jumlah tiket per status dan per kelompok antrean, mengikuti filter aktif
+     * selain status sehingga chip ringkasan selalu konsisten dengan daftar.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, int>
+     */
+    private function statusCounts(array $filters): array
+    {
+        $counts = $this->filteredTickets([...$filters, 'status' => 'all'])
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $statusCounts = [];
+
+        foreach (TicketStatus::cases() as $status) {
+            $statusCounts[$status->value] = (int) ($counts[$status->value] ?? 0);
+        }
+
+        return [
+            'active' => array_sum(array_intersect_key(
+                $statusCounts,
+                array_flip(array_map(
+                    fn (TicketStatus $status): string => $status->value,
+                    TicketStatus::activeStatuses(),
+                )),
+            )),
+            ...$statusCounts,
+            'all' => array_sum($statusCounts),
+        ];
     }
 }
